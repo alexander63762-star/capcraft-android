@@ -1,0 +1,2010 @@
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/MainActivity.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/MainActivity.kt
+index eed1a1e..00f5bfb 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/MainActivity.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/MainActivity.kt
+@@ -11,7 +11,7 @@ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.material3.CircularProgressIndicator
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/engine/ExportService.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/engine/ExportService.kt
+index e1ea352..685c39c 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/engine/ExportService.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/engine/ExportService.kt
+@@ -42,7 +42,7 @@ class ExportService : Service() {
+         private fun channel(context: Context) {
+             val manager = context.getSystemService(NotificationManager::class.java) ?: return
+             if (manager.getNotificationChannel(CHANNEL) == null) {
+-                manager.createNotificationChannel(NotificationChannel(CHANNEL, "Exports", NotificationManager.IMPORTANCE_LOW))
++                manager.createNotificationChannel(NotificationChannel(CHANNEL, io.github.artcraftandroid.capcraft.i18n.Es.tr("Exports"), NotificationManager.IMPORTANCE_LOW))
+             }
+         }
+ 
+@@ -55,7 +55,7 @@ class ExportService : Service() {
+ 
+         private fun running(context: Context, fraction: Float) = NotificationCompat.Builder(context, CHANNEL.also { channel(context) })
+             .setSmallIcon(android.R.drawable.stat_sys_upload)
+-            .setContentTitle("Exporting video")
++            .setContentTitle(io.github.artcraftandroid.capcraft.i18n.Es.tr("Exporting video"))
+             .setContentText("${(fraction * 100).toInt()}%")
+             .setProgress(100, (fraction * 100).toInt(), false)
+             .setOngoing(true)
+@@ -85,7 +85,7 @@ class ExportService : Service() {
+                 channel(context)
+                 val done = NotificationCompat.Builder(context, CHANNEL)
+                     .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+-                    .setContentTitle(message)
++                    .setContentTitle(io.github.artcraftandroid.capcraft.i18n.Es.tr(message))
+                     .setAutoCancel(true)
+                     .setContentIntent(opening(context))
+                     .build()
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/i18n/Es.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/i18n/Es.kt
+new file mode 100644
+index 0000000..fac3361
+--- /dev/null
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/i18n/Es.kt
+@@ -0,0 +1,46 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++package io.github.artcraftandroid.capcraft.i18n
++
++/**
++ * Spanish text for what the screen shows. The code keeps its English strings,
++ * which are also used as identifiers; they are translated only when drawn.
++ * The table is `resources/i18n/es.txt`, one `English|Spanish` per line;
++ * `{}` stands for a part that changes and `\n` for a line break.
++ */
++object Es {
++    private val exact = HashMap<String, String>()
++    private val templates = ArrayList<Pair<Regex, String>>()
++
++    init {
++        val lines = Es::class.java.getResourceAsStream("/i18n/es.txt")
++            ?.bufferedReader(Charsets.UTF_8)?.readLines().orEmpty()
++        val withParts = ArrayList<Pair<String, String>>()
++        for (line in lines) {
++            val cut = line.indexOf('|')
++            if (cut < 0) continue
++            val english = line.substring(0, cut).replace("\\n", "\n")
++            val spanish = line.substring(cut + 1).replace("\\n", "\n")
++            if ("{}" in english) withParts.add(english to spanish) else exact[english] = spanish
++        }
++        // The most specific template is tried first.
++        for ((english, spanish) in withParts.sortedByDescending { it.first.replace("{}", "").length }) {
++            val pattern = english.split("{}").joinToString("(.+?)") { Regex.escape(it) }
++            templates.add(Regex(pattern, RegexOption.DOT_MATCHES_ALL) to spanish)
++        }
++    }
++
++    /** The Spanish for [text], or [text] itself when there is none. */
++    fun tr(text: String): String {
++        exact[text]?.let { return it }
++        for ((pattern, spanish) in templates) {
++            val match = pattern.matchEntire(text) ?: continue
++            val parts = spanish.split("{}")
++            val out = StringBuilder(parts[0])
++            for (i in 1 until parts.size) {
++                out.append(tr(match.groupValues.getOrElse(i) { "" })).append(parts[i])
++            }
++            return out.toString()
++        }
++        return text
++    }
++}
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/Common.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/Common.kt
+index 905b727..708d200 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/Common.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/Common.kt
+@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.remember
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/MediaPicker.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/MediaPicker.kt
+index e2e57a3..2dd3ab3 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/MediaPicker.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/MediaPicker.kt
+@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.items
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material3.CircularProgressIndicator
+-import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/Text.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/Text.kt
+new file mode 100644
+index 0000000..bcfce4e
+--- /dev/null
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/common/Text.kt
+@@ -0,0 +1,59 @@
++// SPDX-License-Identifier: AGPL-3.0-or-later
++package io.github.artcraftandroid.capcraft.ui.common
++
++import androidx.compose.material3.LocalTextStyle
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontStyle
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextDecoration
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.TextUnit
++import io.github.artcraftandroid.capcraft.i18n.Es
++
++/** Material's Text, showing its string in Spanish. */
++@Composable
++fun Text(
++    text: String,
++    modifier: Modifier = Modifier,
++    color: Color = Color.Unspecified,
++    fontSize: TextUnit = TextUnit.Unspecified,
++    fontStyle: FontStyle? = null,
++    fontWeight: FontWeight? = null,
++    fontFamily: FontFamily? = null,
++    letterSpacing: TextUnit = TextUnit.Unspecified,
++    textDecoration: TextDecoration? = null,
++    textAlign: TextAlign? = null,
++    lineHeight: TextUnit = TextUnit.Unspecified,
++    overflow: TextOverflow = TextOverflow.Clip,
++    softWrap: Boolean = true,
++    maxLines: Int = Int.MAX_VALUE,
++    minLines: Int = 1,
++    onTextLayout: (TextLayoutResult) -> Unit = {},
++    style: TextStyle = LocalTextStyle.current,
++) {
++    androidx.compose.material3.Text(
++        text = Es.tr(text),
++        modifier = modifier,
++        color = color,
++        fontSize = fontSize,
++        fontStyle = fontStyle,
++        fontWeight = fontWeight,
++        fontFamily = fontFamily,
++        letterSpacing = letterSpacing,
++        textDecoration = textDecoration,
++        textAlign = textAlign,
++        lineHeight = lineHeight,
++        overflow = overflow,
++        softWrap = softWrap,
++        maxLines = maxLines,
++        minLines = minLines,
++        onTextLayout = onTextLayout,
++        style = style,
++    )
++}
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/CoverEditor.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/CoverEditor.kt
+index 767c6d3..a14d020 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/CoverEditor.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/CoverEditor.kt
+@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.statusBarsPadding
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Dock.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Dock.kt
+index 1d394de..6fac43c 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Dock.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Dock.kt
+@@ -32,7 +32,7 @@ import androidx.compose.foundation.lazy.items
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/EditorScreen.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/EditorScreen.kt
+index b877545..1a5bd2c 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/EditorScreen.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/EditorScreen.kt
+@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.CircularProgressIndicator
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.text.drawText
+ import androidx.compose.ui.geometry.Offset
+@@ -512,7 +512,7 @@ private fun LinkageGlyph(on: Boolean) {
+         drawLine(tint, Offset(x0, y0 + 3.dp.toPx()), Offset(x0, y1), w)
+         drawLine(tint, Offset(x0, y1), Offset(x0 + 3.dp.toPx(), y1), w)
+         val text = measurer.measure(
+-            label,
++            io.github.artcraftandroid.capcraft.i18n.Es.tr(label),
+             androidx.compose.ui.text.TextStyle(color = tint, fontSize = 7.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+         )
+         drawText(text, topLeft = Offset(x1 - text.size.width + 1.dp.toPx(), y1 - text.size.height + 2.dp.toPx()))
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/ExportSheet.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/ExportSheet.kt
+index b7f92f7..90d78cb 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/ExportSheet.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/ExportSheet.kt
+@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.statusBarsPadding
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Timeline.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Timeline.kt
+index 142417a..5b1e32f 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Timeline.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/Timeline.kt
+@@ -649,7 +649,7 @@ fun Timeline(vm: EditorViewModel, modifier: Modifier) {
+                     translate(r.left + 7 * dp, r.top + (r.height - s) / 2) {
+                         with(hintPlus) { draw(Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Palette.TextSecondary)) }
+                     }
+-                    val label = measurer.measure(text, TextStyle(color = Palette.TextSecondary, fontSize = 12.sp))
++                    val label = measurer.measure(io.github.artcraftandroid.capcraft.i18n.Es.tr(text), TextStyle(color = Palette.TextSecondary, fontSize = 12.sp))
+                     drawText(label, topLeft = Offset(r.left + 7 * dp + s + 5 * dp, r.top + (r.height - label.size.height) / 2))
+                     val tile = layout.hintTile(r)
+                     if (tile.right > 0) {
+@@ -805,7 +805,7 @@ private fun DrawScope.drawRuler(layout: Layout, measurer: androidx.compose.ui.te
+                 val frames = ((t % 1_000_000) * 30 / 1_000_000)
+                 if (t % 1_000_000 == 0L) mmss(t) else "${frames}f"
+             } else mmss(t)
+-            val m = measurer.measure(label, style)
++            val m = measurer.measure(io.github.artcraftandroid.capcraft.i18n.Es.tr(label), style)
+             drawText(m, topLeft = Offset(x - m.size.width / 2f, (layout.rulerH - m.size.height) / 2f + 2 * dp))
+         } else {
+             drawCircle(Palette.TextSecondary, 1.2f * dp, Offset(x, layout.rulerH / 2f + 2 * dp))
+@@ -838,7 +838,7 @@ private fun DrawScope.drawLeadingTiles(
+             with(icon) { draw(Size(s, s), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Palette.DockText)) }
+         }
+         val label = measurer.measure(
+-            if (muted) "Unmute\nclip" else "Mute\nclip",
++            io.github.artcraftandroid.capcraft.i18n.Es.tr(if (muted) "Unmute\nclip" else "Mute\nclip"),
+             TextStyle(color = Palette.DockText, fontSize = 11.sp, lineHeight = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+             constraints = androidx.compose.ui.unit.Constraints(maxWidth = mute.width.roundToInt().coerceAtLeast(1)),
+         )
+@@ -858,7 +858,7 @@ private fun DrawScope.drawLeadingTiles(
+             with(pencil) { draw(Size(p, p), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White)) }
+         }
+         val label = measurer.measure(
+-            "Cover",
++            io.github.artcraftandroid.capcraft.i18n.Es.tr("Cover"),
+             TextStyle(color = Color.White, fontSize = 11.sp, shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), blurRadius = 4f)),
+         )
+         drawText(label, topLeft = Offset(cover.left + (cover.width - label.size.width) / 2, cover.top + 29 * dp))
+@@ -1023,7 +1023,7 @@ private fun DrawScope.drawChip(
+     val room = (r.right - x - 14 * dp).roundToInt()
+     if (room <= 10 * dp) return r.right
+     val m = measurer.measure(
+-        text,
++        io.github.artcraftandroid.capcraft.i18n.Es.tr(text),
+         TextStyle(color = ink, fontSize = 11.sp),
+         maxLines = 1,
+         overflow = TextOverflow.Ellipsis,
+@@ -1053,7 +1053,7 @@ private fun DrawScope.drawLabel(
+     val room = (r.right - left - s - 10 * dp).roundToInt()
+     if (room <= 8) return
+     val m = measurer.measure(
+-        text,
++        io.github.artcraftandroid.capcraft.i18n.Es.tr(text),
+         TextStyle(color = Color.White, fontSize = 11.sp),
+         maxLines = 1,
+         overflow = TextOverflow.Ellipsis,
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AdjustSheets.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AdjustSheets.kt
+index 3da64c4..02ba001 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AdjustSheets.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AdjustSheets.kt
+@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ArrangeLayers.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ArrangeLayers.kt
+index f97c480..0917d80 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ArrangeLayers.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ArrangeLayers.kt
+@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AudioEffects.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AudioEffects.kt
+index 68f5e64..486747c 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AudioEffects.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AudioEffects.kt
+@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.lazy.grid.GridCells
+ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt
+index cdfac54..dabfa60 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt
+@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoReframe.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoReframe.kt
+index fd01d95..b01c783 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoReframe.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoReframe.kt
+@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BasicPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BasicPanel.kt
+index d5c9576..c6a45a2 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BasicPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BasicPanel.kt
+@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.width
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BatchEditPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BatchEditPanel.kt
+index bfb3645..83be4c4 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BatchEditPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BatchEditPanel.kt
+@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.items
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.text.BasicTextField
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BeatsPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BeatsPanel.kt
+index 41cfb89..3d1636b 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BeatsPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BeatsPanel.kt
+@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BodyEffects.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BodyEffects.kt
+index 650a31f..2921b91 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BodyEffects.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/BodyEffects.kt
+@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CropPage.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CropPage.kt
+index 6c1f9a7..432a139 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CropPage.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CropPage.kt
+@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableFloatStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CustomCutout.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CustomCutout.kt
+index 205417a..8ed0d18 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CustomCutout.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/CustomCutout.kt
+@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Draw.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Draw.kt
+index 706d646..d4857f5 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Draw.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Draw.kt
+@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableFloatStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EffectLayer.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EffectLayer.kt
+index f21421c..a60f007 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EffectLayer.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EffectLayer.kt
+@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Enhance.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Enhance.kt
+index ee4dd13..8cbf837 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Enhance.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Enhance.kt
+@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EnterCaptions.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EnterCaptions.kt
+index 81440b6..f8647eb 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EnterCaptions.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/EnterCaptions.kt
+@@ -23,7 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.LinearProgressIndicator
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/GraphsPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/GraphsPanel.kt
+index 2e7c561..2395de3 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/GraphsPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/GraphsPanel.kt
+@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.rememberScrollState
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/IsolateVoice.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/IsolateVoice.kt
+index 9473b91..2c5550a 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/IsolateVoice.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/IsolateVoice.kt
+@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/LayerPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/LayerPanel.kt
+index 9489820..e45a7e3 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/LayerPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/LayerPanel.kt
+@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MaskPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MaskPanel.kt
+index f55e8ff..3bc6d05 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MaskPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MaskPanel.kt
+@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MotionBlur.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MotionBlur.kt
+index 217d23d..afa22aa 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MotionBlur.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/MotionBlur.kt
+@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material3.DropdownMenu
+ import androidx.compose.material3.DropdownMenuItem
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt
+index bea9991..e285fd7 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt
+@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/PanelHost.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/PanelHost.kt
+index b1b7ca7..d2c6450 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/PanelHost.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/PanelHost.kt
+@@ -36,7 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.Slider
+ import androidx.compose.material3.SliderDefaults
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Pickers.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Pickers.kt
+index 0503ad2..3da7a2a 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Pickers.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Pickers.kt
+@@ -27,7 +27,7 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Relight.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Relight.kt
+index f18a63f..87f4ae8 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Relight.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Relight.kt
+@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableFloatStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/RemoveBgPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/RemoveBgPanel.kt
+index 94ce41a..ed9c5dd 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/RemoveBgPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/RemoveBgPanel.kt
+@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+@@ -397,7 +397,7 @@ fun ChromaSurface(vm: EditorViewModel, modifier: Modifier) {
+         drawCircle(Color.White, r + ring / 2, p, style = Stroke(1.5.dp.toPx()))
+         drawCircle(Color.White, r - ring / 2, p, style = Stroke(1.5.dp.toPx()))
+         drawCircle(Color.White, 2.dp.toPx(), p)
+-        val text = measurer.measure("Drag to select color", hint)
++        val text = measurer.measure(io.github.artcraftandroid.capcraft.i18n.Es.tr("Drag to select color"), hint)
+         drawText(text, topLeft = Offset(p.x - text.size.width / 2f, p.y + r + ring / 2 + 6.dp.toPx()))
+     }
+ }
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Retouch.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Retouch.kt
+index df5f99c..05cc89c 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Retouch.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Retouch.kt
+@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.width
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ShapeStyle.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ShapeStyle.kt
+index 04c9a03..ff3e008 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ShapeStyle.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/ShapeStyle.kt
+@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundFx.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundFx.kt
+index 10d9f91..fa0e1c7 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundFx.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundFx.kt
+@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.items
+ import androidx.compose.foundation.shape.CircleShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundsPage.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundsPage.kt
+index 5df6636..e5c24e8 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundsPage.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SoundsPage.kt
+@@ -36,7 +36,7 @@ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.items
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.text.BasicTextField
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeechPanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeechPanel.kt
+index 7ea5d82..3f8a4cc 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeechPanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeechPanel.kt
+@@ -17,7 +17,7 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.LinearProgressIndicator
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeedCurveEditor.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeedCurveEditor.kt
+index efbac2e..ad36481 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeedCurveEditor.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/SpeedCurveEditor.kt
+@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.width
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/StabilizePanel.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/StabilizePanel.kt
+index c06f97e..23b822d 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/StabilizePanel.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/StabilizePanel.kt
+@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Stickers.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Stickers.kt
+index 8d420dd..be567dd 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Stickers.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Stickers.kt
+@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/TextPanels.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/TextPanels.kt
+index 6201f4e..938b770 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/TextPanels.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/TextPanels.kt
+@@ -37,7 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.text.BasicTextField
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Tracking.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Tracking.kt
+index 37e4448..6a64652 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Tracking.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Tracking.kt
+@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Transcript.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Transcript.kt
+index 37ce2c2..d9f1690 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Transcript.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/Transcript.kt
+@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.itemsIndexed
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/VideoQuality.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/VideoQuality.kt
+index 604bb24..f626583 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/VideoQuality.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/VideoQuality.kt
+@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/export/ExportScreen.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/export/ExportScreen.kt
+index 4475ff6..152de18 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/export/ExportScreen.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/export/ExportScreen.kt
+@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.statusBarsPadding
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.foundation.shape.RoundedCornerShape
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/home/HomeScreen.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/home/HomeScreen.kt
+index 0189b17..2bed86d 100644
+--- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/home/HomeScreen.kt
++++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/home/HomeScreen.kt
+@@ -37,7 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.text.BasicTextField
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.CircularProgressIndicator
+-import androidx.compose.material3.Text
++import io.github.artcraftandroid.capcraft.ui.common.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+diff --git a/src/crates/capcraft-android/android/app/src/main/res/values/strings.xml b/src/crates/capcraft-android/android/app/src/main/res/values/strings.xml
+index 9cb409a..404b658 100644
+--- a/src/crates/capcraft-android/android/app/src/main/res/values/strings.xml
++++ b/src/crates/capcraft-android/android/app/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+     <string name="app_name">CapCraft</string>
+-    <string name="share_label">Edit in CapCraft</string>
++    <string name="share_label">Editar en CapCraft</string>
+ </resources>
+diff --git a/src/crates/capcraft-android/android/app/src/main/resources/i18n/es.txt b/src/crates/capcraft-android/android/app/src/main/resources/i18n/es.txt
+new file mode 100644
+index 0000000..794d0e8
+--- /dev/null
++++ b/src/crates/capcraft-android/android/app/src/main/resources/i18n/es.txt
+@@ -0,0 +1,1173 @@
++The editor could not start: {}|No se pudo iniciar el editor: {}
++Something went wrong.|Algo salió mal.
++Exports|Exportaciones
++Exporting video|Exportando video
++Could not read the file.|No se pudo leer el archivo.
++add audio|añadir audio
++add text|añadir texto
++Cancel|Cancelar
++Videos|Videos
++Photos|Fotos
++Collage|Collage
++Close|Cerrar
++Albums|Álbumes
++CapCraft can see only the photos and videos you chose|CapCraft solo puede ver las fotos y videos que elegiste
++Manage|Administrar
++No videos|No hay videos
++No photos|No hay fotos
++Remove|Quitar
++Choose 2 to 9|Elige de 2 a 9
++Add ({})|Añadir ({})
++Add|Añadir
++Imported|Importado
++Back|Atrás
++Recents|Recientes
++Other|Otro
++Reset|Restablecer
++Cover saved|Portada guardada
++Save|Guardar
++Video frame|Fotograma del video
++Add from album|Añadir del álbum
++Choose another picture|Elegir otra imagen
++Add text|Añadir texto
++Delete|Eliminar
++Deselect all|Deseleccionar todo
++Deselect all ({})|Deseleccionar todo ({})
++Layout|Diseño
++Edit|Editar
++Add a clip first|Primero añade un clip
++Audio|Audio
++Text|Texto
++Effects|Efectos
++Overlay|Superposición
++Captions|Subtítulos
++Filters|Filtros
++Adjust|Ajustar
++Stickers|Stickers
++Transcript|Transcripción
++Aspect ratio|Relación de aspecto
++Background|Fondo
++Extract|Extraer
++Sounds|Sonidos
++Sound FX|Efectos de sonido
++Record|Grabar
++Text to audio|Texto a audio
++Auto Captions|Subtítulos automáticos
++Draw|Dibujar
++Text template|Plantilla de texto
++Auto lyrics|Letra automática
++Add overlay|Añadir superposición
++Video effects|Efectos de video
++Body effects|Efectos de cuerpo
++Color|Color
++Image|Imagen
++Blur|Desenfoque
++Enter captions|Escribir subtítulos
++Caption templates|Plantillas de subtítulos
++Import captions|Importar subtítulos
++Export captions|Exportar subtítulos
++Normal|Normal
++Curve|Curva
++Rotate|Girar
++Mirror|Espejo
++Advanced|Avanzado
++Auto removal|Recorte automático
++Custom removal|Recorte personalizado
++Chroma key|Croma
++Change BG|Cambiar fondo
++Split|Dividir
++Move the playhead inside the clip to split it|Mueve el cursor dentro del clip para dividirlo
++Duplicate|Duplicar
++Graphs|Gráficas
++Layers|Capas
++Animations|Animaciones
++Multi-select|Selección múltiple
++Basic|Básico
++Tracking|Seguimiento
++Style|Estilo
++Edit captions|Editar subtítulos
++Text to speech|Texto a voz
++Volume|Volumen
++Splice|Unir
++Speed|Velocidad
++Beats|Ritmos
++Crop|Recortar
++Replace|Reemplazar
++Maintrack|Pista principal
++Retouch|Retoque
++Video quality|Calidad de video
++Remove BG|Quitar fondo
++Relight|Reiluminar
++Opacity|Opacidad
++Motion blur|Desenfoque de movimiento
++Transform|Transformar
++Layer|Capa
++Auto reframe|Reencuadre automático
++Stabilize|Estabilizar
++Camera tracking|Seguimiento de cámara
++Recover audio|Recuperar audio
++Extract audio|Extraer audio
++Isolate voice|Aislar voz
++Reduce noise|Reducir ruido
++Noise reduction|Reducción de ruido
++Audio effects|Efectos de audio
++Enhance voice|Mejorar voz
++Voice enhancement|Mejora de voz
++Freeze|Congelar
++Reverse|Invertir
++Mask|Máscara
++Link|Vincular
++Unlink|Desvincular
++Fade|Fundido
++Lasting text|Texto permanente
++The text now shows for the whole video|El texto ahora aparece durante todo el video
++Auto split|División automática
++Object|Objeto
++Cutout|Recorte
++Describe what you want to do|Describe lo que quieres hacer
++Done|Listo
++Recommended|Recomendado
++Flip video horizontally|Voltear video horizontalmente
++Add auto captions|Añadir subtítulos automáticos
++Reduce video noise|Reducir ruido del video
++Trending|Tendencias
++Add {}|Añadir {}
++Nothing by that name|No hay nada con ese nombre
++Tools|Herramientas
++More|Más
++Add media first|Primero añade archivos
++Find a tool|Buscar herramienta
++Export|Exportar
++Add media to start editing|Añade archivos para empezar a editar
++Full screen|Pantalla completa
++Pause|Pausar
++Play|Reproducir
++Remove keyframe|Quitar fotograma clave
++Add keyframe|Añadir fotograma clave
++Undo|Deshacer
++Redo|Rehacer
++Exit full screen|Salir de pantalla completa
++Elements follow the main track|Los elementos siguen la pista principal
++Elements stay where they are|Los elementos se quedan donde están
++Importing|Importando
++Making your video|Creando tu video
++Your video is ready - change anything you like|Tu video está listo: cambia lo que quieras
++Could not read the photo|No se pudo leer la foto
++The photo is already well lit|La foto ya está bien iluminada
++Lighting fixed|Iluminación corregida
++Undo: {}|Deshacer: {}
++Redo: {}|Rehacer: {}
++Choose a .cube file|Elige un archivo .cube
++Stop on the frame you want, then Export|Detente en el fotograma que quieras y exporta
++{} off|{} desactivado
++{} on|{} activado
++Clip audio on|Audio del clip activado
++Clip audio muted|Audio del clip silenciado
++Linked to this clip|Vinculado a este clip
++Unlinked from this clip|Desvinculado de este clip
++Reversing|Invirtiendo
++Could not add that picture|No se pudo añadir esa imagen
++Could not write the file.|No se pudo escribir el archivo.
++Captions saved|Subtítulos guardados
++That file is too big to be captions.|Ese archivo es demasiado grande para ser subtítulos.
++Captions added|Subtítulos añadidos
++edit failed|falló la edición
++Video|Video
++Photo|Foto
++Resolution|Resolución
++Smaller files load faster|Los archivos pequeños cargan más rápido
++Frame rate|Fotogramas por segundo
++More pictures, smoother motion|Más imágenes, movimiento más fluido
++A looping picture without sound|Una imagen en bucle sin sonido
++The picture under the playhead, saved as a photo|La imagen bajo el cursor, guardada como foto
++Very smooth motion|Movimiento muy fluido
++Steady, everyday motion|Movimiento estable, de uso diario
++Bitrate (Mbps)|Tasa de bits (Mbps)
++Suggested for this video: {}|Sugerido para este video: {}
++Estimated file size: {} MB|Tamaño estimado: {} MB
++Small file for quick sharing|Archivo pequeño para compartir rápido
++Good for most sharing|Bueno para compartir casi siempre
++Sharp on any phone|Nítido en cualquier teléfono
++Extra sharp on big screens|Extra nítido en pantallas grandes
++The finest detail, the biggest file|El máximo detalle, el archivo más grande
++Add audio|Añadir audio
++Unmute\nclip|Activar\naudio
++Mute\nclip|Silenciar\nclip
++Cover|Portada
++All videos|Todos los videos
++Main video|Video principal
++Hue|Tono
++Saturation|Saturación
++Lightness|Luminosidad
++Shadows|Sombras
++Midtones|Medios tonos
++Highlights|Altas luces
++Color wheel|Rueda de color
++Arrange layers|Ordenar capas
++Text and stickers|Texto y stickers
++All|Todo
++To front|Al frente
++Nothing on screen here to arrange|No hay nada que ordenar aquí
++To back|Al fondo
++Shape|Forma
++Sticker|Sticker
++Voice|Voz
++Voice filters|Filtros de voz
++Voice characters|Personajes de voz
++Search audio effects|Buscar efectos de audio
++Original|Original
++Default|Predeterminado
++Outline|Contorno
++Yellow|Amarillo
++Boxed|En caja
++Pink|Rosa
++Bold|Negrita
++Clean|Limpio
++Soft|Suave
++Make captions first - with Auto captions, Enter captions or a caption file - then give them all a look here.|Primero crea subtítulos (automáticos, escritos o desde un archivo) y luego dales estilo aquí.
++Auto detect (fast)|Detectar automáticamente (rápido)
++Auto detect|Detectar automáticamente
++English|Inglés
++Downloading|Descargando
++Unpacking|Descomprimiendo
++Reading the sound|Leyendo el sonido
++Loading|Cargando
++Separating the voice|Separando la voz
++Recognizing|Reconociendo
++Auto captions|Subtítulos automáticos
++Generate from|Generar desde
++All sound|Todo el sonido
++Spoken language|Idioma hablado
++Replace current captions|Reemplazar subtítulos actuales
++Download and generate ({})|Descargar y generar ({})
++Generate|Generar
++Tap the cross to stop|Toca la cruz para detener
++Made on this phone; nothing is uploaded.|Se hace en este teléfono; no se sube nada.
++Hi there|Hola
++Downloading the model|Descargando el modelo
++Finding the person|Buscando a la persona
++Reframed|Reencuadrado
++Reframe|Reencuadrar
++Position|Posición
++Zoom|Zoom
++X axis|Eje X
++Y axis|Eje Y
++Batch edit|Edición por lotes
++Delete ({})|Eliminar ({})
++Select|Seleccionar
++Could not read the sound|No se pudo leer el sonido
++No beats found|No se encontraron ritmos
++Delete beat|Eliminar marca
++Add beat|Añadir marca
++Listening…|Escuchando…
++Auto-generate|Generar automáticamente
++Light|Luz
++Intense|Intenso
++None|Ninguno
++Blur background|Desenfocar fondo
++Colour pop|Color resaltado
++Spotlight|Foco
++Neon outline|Contorno neón
++Aura|Aura
++Glow lines|Líneas brillantes
++Dream|Sueño
++Trippy|Psicodélico
++Glitch|Glitch
++Comic|Cómic
++Add a video first|Primero añade un video
++Stop|Detener
++Custom|Personalizado
++Resize|Redimensionar
++Smart brush|Pincel inteligente
++Brush|Pincel
++Smart eraser|Borrador inteligente
++Eraser|Borrador
++Reading the stroke|Leyendo el trazo
++Downloading the brush model|Descargando el modelo del pincel
++Finding the subject|Buscando el sujeto
++Size|Tamaño
++Pen|Pluma
++Marker|Marcador
++Glow|Brillo
++Dashed|Guiones
++Dotted|Puntos
++Chalk|Tiza
++Arrow|Flecha
++Hearts|Corazones
++Stars|Estrellas
++Bubbles|Burbujas
++Rainbow|Arcoíris
++Could not keep the drawing|No se pudo guardar el dibujo
++Pattern|Patrón
++Undo the last stroke|Deshacer el último trazo
++This effect has nothing to set|Este efecto no tiene ajustes
++Enhancing|Mejorando
++Starting|Iniciando
++Super resolution|Súper resolución
++A clearer, sharper picture, made on this phone. A photo takes a moment; a video goes frame by frame and takes a while.|Una imagen más clara y nítida, hecha en este teléfono. Una foto tarda un momento; un video va fotograma por fotograma y tarda más.
++Reading aloud|Leyendo en voz alta
++Next|Siguiente
++Downloading the voice|Descargando la voz
++Enter text|Escribe el texto
++Type or paste a script. Each line becomes a caption of its own.|Escribe o pega un guion. Cada línea será un subtítulo.
++Try an example|Probar un ejemplo
++Voiceover|Voz en off
++ · {} MB download| · descarga de {} MB
++Read by: Text to speech{}|Lee: Texto a voz{}
++Loading the voice|Cargando la voz
++Linear|Lineal
++Ease in|Entrada suave
++Ease out|Salida suave
++Ease in-out|Entrada y salida suaves
++Rush|Acelerón
++Glide|Deslizar
++Overshoot|Rebasar
++Wind-up|Impulso
++Elastic|Elástico
++Add two keyframes, then put the playhead between them to shape how the clip moves from one to the next.|Añade dos fotogramas clave y pon el cursor entre ellos para ajustar cómo se mueve el clip.
++Shapes the stretch from the keyframe before the playhead to the one after it.|Ajusta el tramo entre el fotograma clave anterior y el siguiente al cursor.
++Downloading the voice model|Descargando el modelo de voz
++Isolating the voice|Aislando la voz
++Keeps the voice and takes out music and noise behind it.|Conserva la voz y elimina la música y el ruido de fondo.
++This clip has no sound.|Este clip no tiene sonido.
++Nothing else of its kind to stack against|No hay otro elemento del mismo tipo para ordenar
++Layer {} of {}, counted from the back|Capa {} de {}, contando desde el fondo
++Backward|Atrás
++Forward|Adelante
++Horizontal|Horizontal
++Circle|Círculo
++Rectangle|Rectángulo
++Heart|Corazón
++Choose a shape first|Primero elige una forma
++Invert|Invertir
++Feather|Difuminado
++Round|Redondeado
++Both|Ambos
++Once|Una vez
++Twice|Dos veces
++Blend|Mezcla
++Direction|Dirección
++Times|Veces
++Blurring… {}|Desenfocando… {}
++Fade in|Aparecer
++Zoom in|Acercar
++Zoom out|Alejar
++Rise|Subir
++Pop|Pop
++Slide right|Deslizar a la derecha
++Slide|Deslizar
++Slide left|Deslizar a la izquierda
++Slide up|Deslizar arriba
++Slide down|Deslizar abajo
++Swipe in|Barrido de entrada
++Spin|Giro
++Spin in|Entrar girando
++Twist|Torcer
++Bounce in|Entrar rebotando
++Bounce|Rebote
++Drop|Caer
++Spring|Resorte
++Shake in|Entrar temblando
++Shake|Temblor
++Rock in|Entrar meciéndose
++Fade up|Aparecer subiendo
++Grow|Crecer
++Shrink in|Entrar encogiendo
++Float in|Entrar flotando
++Slide in corner|Entrar por la esquina
++Zoom spin|Zoom con giro
++Tumble|Voltereta
++Swing in|Entrar balanceando
++Pop up|Saltar
++Wiggle in|Entrar meneándose
++Fade out|Desvanecer
++Sink|Hundir
++Pop out|Salir con pop
++Swipe out|Barrido de salida
++Spin out|Salir girando
++Twist out|Salir torciendo
++Bounce out|Salir rebotando
++Fly up|Salir volando
++Spring out|Salir con resorte
++Shake out|Salir temblando
++Rock out|Salir meciéndose
++Fade down|Desvanecer bajando
++Shrink|Encoger
++Grow out|Salir creciendo
++Float out|Salir flotando
++Glide out|Salir deslizando
++Slide out corner|Salir por la esquina
++Zoom spin out|Salir con zoom y giro
++Tumble out|Salir con voltereta
++Swing out|Salir balanceando
++Elastic out|Salida elástica
++Pop down|Bajar con pop
++Wiggle out|Salir meneándose
++Drift|Deriva
++Float|Flotar
++Pulse|Pulso
++Heartbeat|Latido
++Swing|Balanceo
++Motion|Movimiento
++Wobble|Tambaleo
++Sway|Vaivén
++Tilt|Inclinar
++Orbit|Órbita
++Zoom pulse|Pulso con zoom
++Jump|Salto
++Blink|Parpadeo
++Breathe|Respirar
++Typewriter|Máquina de escribir
++Words|Palabras
++Karaoke|Karaoke
++Loop|Bucle
++Combo|Combo
++Search animations|Buscar animaciones
++Favorites|Favoritos
++In|Entrada
++Out|Salida
++Press and hold one to keep it here|Mantén presionado uno para guardarlo aquí
++Added to favorites|Añadido a favoritos
++Removed from favorites|Quitado de favoritos
++Duration|Duración
++Applied to all|Aplicado a todos
++Apply to all|Aplicar a todos
++Tap the preview to pick a colour|Toca la vista previa para elegir un color
++The microphone is not available.|El micrófono no está disponible.
++Teleprompter|Teleprompter
++Voice changer|Cambiador de voz
++Recording {} · tap to stop|Grabando {} · toca para detener
++Tap to record|Toca para grabar
++Type what you will say; it scrolls over the picture while you record.|Escribe lo que dirás; se desplazará sobre la imagen mientras grabas.
++Montage|Montaje
++Hero|Héroe
++Bullet|Bala
++Jump cut|Corte brusco
++Flash in|Destello de entrada
++Flash out|Destello de salida
++Change audio pitch|Cambiar el tono del audio
++Duration:  {}|Duración:  {}
++Filter|Filtro
++Darken|Oscurecer
++Lighten|Aclarar
++Hard|Fuerte
++Burn|Quemar
++Color burn|Subexponer color
++Dodge|Sobreexponer
++Difference|Diferencia
++Exclusion|Exclusión
++Loudness adjustment|Ajuste de sonoridad
++Brings the other clips' sound to this clip's loudness.|Iguala el volumen de los otros clips al de este.
++Takes the hum and hiss out from behind the sound.|Quita el zumbido y el siseo del sonido.
++Ratio|Proporción
++Dissolve|Disolver
++Wipe|Barrido
++Transitions|Transiciones
++Search transitions|Buscar transiciones
++Search effects|Buscar efectos
++Presets|Ajustes guardados
++Remove “{}”?|¿Quitar “{}”?
++Clips that use it go back to their own colours.|Los clips que lo usan volverán a sus colores.
++Search filters|Buscar filtros
++Import a .cube look|Importar un look .cube
++Brightness|Brillo
++Contrast|Contraste
++Brilliance|Luminancia
++Sharpen|Enfocar
++Clarity|Claridad
++Whites|Blancos
++Blacks|Negros
++Temp|Temperatura
++Vignette|Viñeta
++Grain|Grano
++Auto adjust|Ajuste automático
++Color correction|Corrección de color
++Preset {}|Ajuste {}
++Choose a clip to put the preset on|Elige un clip para aplicar el ajuste
++Adjust a clip, then tap Save preset in Adjust to keep the look here.|Ajusta un clip y toca Guardar ajuste en Ajustar para tenerlo aquí.
++Delete {}|Eliminar {}
++Choose a video or photo first|Primero elige un video o una foto
++Could not read the picture|No se pudo leer la imagen
++The picture already looks balanced|La imagen ya se ve equilibrada
++Adjust something first|Primero ajusta algo
++Saved as {}|Guardado como {}
++Smart|Inteligente
++Customize|Personalizar
++Reading the picture…|Leyendo la imagen…
++Save preset|Guardar ajuste
++Facial|Rostro
++Warm glow|Brillo cálido
++Soft light|Luz suave
++Window|Ventana
++Morning sun|Sol de la mañana
++Studio|Estudio
++Ambient|Ambiente
++Golden hour|Hora dorada
++Blue hour|Hora azul
++Candle|Vela
++Overcast|Nublado
++Moonlight|Luz de luna
++Creative|Creativo
++Neon duo|Dúo neón
++Sunset duo|Dúo atardecer
++Teal & orange|Turquesa y naranja
++Club|Club
++Lime & violet|Lima y violeta
++Removing the background|Quitando el fondo
++Background restored|Fondo restaurado
++Color picker|Selector de color
++Intensity|Intensidad
++Shadow|Sombra
++Feather edge|Difuminar borde
++Clean up edge|Limpiar borde
++Drag to select color|Arrastra para elegir un color
++Smooth|Suavizar
++Brighten|Iluminar
++Fill|Relleno
++Thickness|Grosor
++Whoosh|Zumbido
++Swooshes|Barridos
++Swoosh down|Barrido descendente
++Whip|Látigo
++Riser|Ascenso
++Fall|Caída
++Pops|Pops
++Bubble|Burbuja
++Click|Clic
++Tick tock|Tic tac
++Ding|Ding
++Bells|Campanas
++Chime|Campanilla
++Notify|Notificación
++Beep|Bip
++Boom|Estruendo
++Booms|Estruendos
++Shutter|Obturador
++Laser|Láser
++Game|Juego
++Coin|Moneda
++Error|Error
++Swish|Silbido
++Wind|Viento
++Snap|Chasquido
++Water drop|Gota de agua
++Sparkle|Destello
++Success|Éxito
++Doorbell|Timbre
++Thud|Golpe seco
++Impact|Impacto
++Drum roll|Redoble
++Power up|Potenciador
++Cartoon|Caricatura
++Slide whistle|Silbato deslizante
++Honk|Bocina
++Squeak|Chillido
++Cork pop|Corcho
++Tape stop|Freno de cinta
++Rewind|Rebobinar
++Camera flash|Flash de cámara
++Reverse swoosh|Barrido inverso
++Rain|Lluvia
++Nature|Naturaleza
++Birds|Pájaros
++Crickets|Grillos
++Thunder|Trueno
++Drone|Zumbido grave
++Scary|Miedo
++Stinger|Golpe dramático
++Creak|Crujido
++Ghost|Fantasma
++Keyboard|Teclado
++Tech|Tecnología
++Phone buzz|Vibración
++Scan|Escaneo
++Shutdown|Apagado
++Could not make that sound|No se pudo crear ese sonido
++Search sound effects|Buscar efectos de sonido
++Extracted audio|Audio extraído
++Search your sounds|Buscar tus sonidos
++Your audio|Tu audio
++Extracted|Extraído
++Device|Dispositivo
++Extract audio from video|Extraer audio de un video
++Allow access to the music on this phone to list it here.|Permite el acceso a la música del teléfono para verla aquí.
++Choose a file instead|Mejor elegir un archivo
++No music on this phone|No hay música en este teléfono
++Sounds you bookmark show here.|Los sonidos que guardes aparecen aquí.
++Untitled|Sin título
++Bookmark|Guardar
++Use|Usar
++Generating|Generando
++Speech added|Voz añadida
++Type the words to be read aloud|Escribe lo que se leerá en voz alta
++Voice model|Modelo de voz
++Auto (fast)|Automático (rápido)
++Auto|Automático
++Clear current captions|Borrar subtítulos actuales
++Download ({})|Descargar ({})
++Runs on this phone. The model is downloaded once.|Funciona en este teléfono. El modelo se descarga una sola vez.
++Curves|Curvas
++Minimal cropping|Recorte mínimo
++Most stable|Máxima estabilidad
++Steadying… {}|Estabilizando… {}
++Shapes|Formas
++Labels|Etiquetas
++Doodles|Garabatos
++Smileys|Caritas
++Hands|Manos
++Love|Amor
++Party|Fiesta
++Food|Comida
++Travel|Viajes
++Things|Cosas
++Search stickers|Buscar stickers
++A photo of your own|Una foto tuya
++No stickers found|No se encontraron stickers
++Script|Manuscrita
++Serif|Serif
++Fun|Divertidas
++Expand|Expandir
++Templates|Plantillas
++Fonts|Fuentes
++Styles|Estilos
++Apply to all captions|Aplicar a todos los subtítulos
++Search fonts|Buscar fuentes
++Import|Importar
++Type the words first, then choose how they come and go.|Primero escribe el texto y luego elige cómo aparece y desaparece.
++Gradient|Degradado
++Neon Blue|Azul neón
++Neon Pink|Rosa neón
++Neon Green|Verde neón
++Halo|Halo
++Double|Doble
++Fire|Fuego
++Gold|Oro
++Ice|Hielo
++Candy|Caramelo
++Sunset|Atardecer
++Ocean|Océano
++Retro|Retro
++Violet|Violeta
++Mint|Menta
++Drop Shadow|Sombra paralela
++Ink|Tinta
++Lime|Lima
++Prism|Prisma
++Chrome|Cromo
++Lava|Lava
++Night|Noche
++Bubblegum|Chicle
++Toxic|Tóxico
++Type the words first, then give them an effect.|Primero escribe el texto y luego ponle un efecto.
++Classic|Clásico
++Search templates|Buscar plantillas
++Stroke|Trazo
++Spacing|Espaciado
++Bold italic|Negrita cursiva
++Case|Mayúsculas
++Type the words first, then give them this.|Primero escribe el texto y luego aplica esto.
++Width|Ancho
++Height|Alto
++Character|Carácter
++Line|Línea
++Range|Rango
++Distance|Distancia
++Angle|Ángulo
++Tap the picture to take a colour from it|Toca la imagen para tomar un color
++Pick a colour|Elige un color
++Tracking added|Seguimiento añadido
++Drag the ring onto what the clip should follow, then start.|Arrastra el aro sobre lo que debe seguir el clip y comienza.
++Following… {}|Siguiendo… {}
++Start|Comenzar
++Camera tracking added|Seguimiento de cámara añadido
++Select tracking subject|Elegir qué seguir
++Track|Seguir
++Stop  {}|Detener  {}
++Listening|Escuchando
++No speech was found|No se encontró voz
++Again|Otra vez
++Remove pauses|Quitar pausas
++Turn what is said into text, then cut the video by deleting its lines.|Convierte lo que se dice en texto y recorta el video borrando líneas.
++Download and transcribe ({} MB)|Descargar y transcribir ({} MB)
++Transcribe|Transcribir
++Cut this line|Cortar esta línea
++Auto enhance|Mejora automática
++Enhance quality|Mejorar calidad
++Reduce image noise|Reducir ruido de imagen
++Optical flow|Flujo óptico
++Remove flickers|Quitar parpadeos
++Optical flow is for videos|El flujo óptico es para videos
++Slow the clip down first|Primero ralentiza el clip
++Could not smooth the motion|No se pudo suavizar el movimiento
++Stabilize is for videos|La estabilización es para videos
++Remove flickers is for videos|Quitar parpadeos es para videos
++Could not remove flickers|No se pudieron quitar los parpadeos
++Smoothing the motion… {}|Suavizando el movimiento… {}
++Removing flickers… {}|Quitando parpadeos… {}
++The photo could not be saved.|No se pudo guardar la foto.
++Saved to Pictures|Guardado en Imágenes
++Saved to your device|Guardado en tu dispositivo
++Export failed|Falló la exportación
++You can leave CapCraft while the video saves|Puedes salir de CapCraft mientras se guarda el video
++Share|Compartir
++Open|Abrir
++Try again|Reintentar
++New project|Nuevo proyecto
++AutoCut|Corte automático
++Photo tools|Herramientas de foto
++Shoot and record|Grabar y filmar
++Cover maker|Crear portada
++Remove background|Quitar fondo
++Adjust speed|Ajustar velocidad
++Audio tools|Herramientas de audio
++Lay two to nine photos or videos out together.|Acomoda de dos a nueve fotos o videos juntos.
++Smart lighting|Iluminación inteligente
++Brighten a dark photo in one tap.|Ilumina una foto oscura con un toque.
++Frame capture|Capturar fotograma
++Keep a still from a video as a photo.|Guarda un fotograma de un video como foto.
++Speak over a video as it plays.|Habla sobre un video mientras se reproduce.
++Quiet the hiss and hum behind a voice.|Reduce el siseo y el zumbido detrás de una voz.
++Make a voice clearer and closer.|Haz una voz más clara y cercana.
++Take a video's sound out as a clip of its own.|Separa el sonido de un video como clip propio.
++There is no camera app to record with|No hay app de cámara para grabar
++Move {} project to the Trash? They're kept there for 30 days.|¿Mover {} proyecto a la papelera? Se conserva 30 días.
++Move {} projects to the Trash? They're kept there for 30 days.|¿Mover {} proyectos a la papelera? Se conservan 30 días.
++Move|Mover
++Moved to the Trash|Movido a la papelera
++Move this project to the Trash? It's kept there for 30 days.|¿Mover este proyecto a la papelera? Se conserva 30 días.
++Restored|Restaurado
++Delete this project for good? This can't be undone.|¿Eliminar este proyecto para siempre? No se puede deshacer.
++Search projects|Buscar proyectos
++Ready when you are|Cuando quieras
++Make your next video|Crea tu próximo video
++New video|Nuevo video
++Edit photo|Editar foto
++All projects|Todos los proyectos
++Projects|Proyectos
++Local|Local
++Trash|Papelera
++Projects here are deleted for good after 30 days.|Los proyectos aquí se eliminan para siempre tras 30 días.
++The Trash is empty|La papelera está vacía
++No projects found|No se encontraron proyectos
++No projects yet|Aún no hay proyectos
++Create|Crear
++Select all|Seleccionar todo
++Me|Yo
++Settings|Ajustes
++Clear cache|Borrar caché
++Licences|Licencias
++About CapCraft|Acerca de CapCraft
++Version|Versión
++Version {}|Versión {}
++Clear the cache? Previews and waveforms are made again when needed; projects are kept.|¿Borrar la caché? Las vistas previas y ondas se vuelven a crear; los proyectos se conservan.
++Clear|Borrar
++Cleared {}|Se liberó {}
++A free video editor that keeps your work on your phone. Built on Concat's engine; free software under the GNU Affero General Public License, version 3 or later.|Un editor de video gratuito que guarda tu trabajo en tu teléfono. Basado en el motor de Concat; software libre bajo la GNU Affero General Public License, versión 3 o posterior.
++Not affiliated with or endorsed by ByteDance or CapCut.|Sin afiliación ni respaldo de ByteDance o CapCut.
++Source code|Código fuente
++Engine third-party notices|Avisos de terceros del motor
++Lucide icons|Iconos Lucide
++just now|ahora mismo
++{}m ago|hace {} min
++{}h ago|hace {} h
++{}d ago|hace {} d
++Restore|Restaurar
++Delete for good|Eliminar para siempre
++{} · Updated {}|{} · Actualizado {}
++Rename|Cambiar nombre
++Confirm|Confirmar
++That clip is gone.|Ese clip ya no existe.
++that clip is gone|ese clip ya no existe
++The clip's file is gone.|El archivo del clip ya no existe.
++the clip's file is gone|el archivo del clip ya no existe
++The clip's file cannot be read.|No se puede leer el archivo del clip.
++the clip's file cannot be read|no se puede leer el archivo del clip
++The clip has no picture.|El clip no tiene imagen.
++An export is already running.|Ya hay una exportación en curso.
++could not start the export: {}|no se pudo iniciar la exportación: {}
++There is nothing to export.|No hay nada que exportar.
++export cancelled|exportación cancelada
++Add clip|Añadir clip
++Add sticker|Añadir sticker
++Add effect|Añadir efecto
++Keyframe|Fotograma clave
++Trim|Recortar
++Enhance|Mejorar
++Merge|Unir
++Format|Formato
++Animation|Animación
++Edit text|Editar texto
++Mute|Silenciar
++Flip|Voltear
++Transition|Transición
++A project needs a name.|El proyecto necesita un nombre.
++The clip is silent.|El clip no tiene sonido.
++The clip has no picture to blur.|El clip no tiene imagen para desenfocar.
++No pauses were found.|No se encontraron pausas.
++Sound is not available: {}|Sonido no disponible: {}
++Sound is not available on this device.|El sonido no está disponible en este dispositivo.
++Auto reframe is for videos and photos.|El reencuadre automático es para videos y fotos.
++that file has no sound|ese archivo no tiene sonido
++that clip is not on the main track|ese clip no está en la pista principal
++There is no sound on the timeline to caption.|No hay sonido en la línea de tiempo para subtitular.
++No speech was found.|No se encontró voz.
++There is no sound on the timeline to transcribe.|No hay sonido en la línea de tiempo para transcribir.
++That title is gone.|Ese título ya no existe.
++The title has no words to read.|El título no tiene palabras para leer.
++There are no words to read.|No hay palabras para leer.
++There are no words to caption.|No hay palabras para subtitular.
++The clip has no picture to steady.|El clip no tiene imagen para estabilizar.
++There are no captions in that file.|Ese archivo no tiene subtítulos.
++There are no captions to export.|No hay subtítulos que exportar.
++Add a video first.|Primero añade un video.
++There is too little text to split.|Hay muy poco texto para dividir.
++That file is not a font this app can read.|Ese archivo no es una fuente compatible.
++There is no video to follow.|No hay video que seguir.
++There is no video under it to follow.|No hay video debajo que seguir.
++The video under it is missing.|Falta el video de abajo.
++There is too little video under it to follow.|Hay muy poco video debajo para seguir.
++Camera tracking needs a video.|El seguimiento de cámara necesita un video.
++The clip's file is missing.|Falta el archivo del clip.
++The clip is too short to track.|El clip es muy corto para seguirlo.
++The video has no picture.|El video no tiene imagen.
++The clip has no sound.|El clip no tiene sonido.
++The voice model would not load.|No se pudo cargar el modelo de voz.
++could not start the download: {}|no se pudo iniciar la descarga: {}
++Thai|Tailandés
++Arabic|Árabe
++Persian|Persa
++Urdu|Urdu
++Hebrew|Hebreo
++Hindi|Hindi
++Bengali|Bengalí
++Korean|Coreano
++Simplified Chinese|Chino simplificado
++Traditional Chinese|Chino tradicional
++Japanese|Japonés
++Russian|Ruso
++Ukrainian|Ucraniano
++Vietnamese|Vietnamita
++Turkish|Turco
++Polish|Polaco
++Croatian|Croata
++German|Alemán
++Greek|Griego
++Spanish|Español
++French|Francés
++Italian|Italiano
++Portuguese|Portugués
++Narrator|Narrador
++Warm, unhurried|Cálido, pausado
++Blank|En blanco
++Long|Largo
++Square|Cuadrado
++Amount|Cantidad
++Zoom Blur|Desenfoque de zoom
++Strength|Fuerza
++Open Up|Apertura
++Intro & Outro|Intro y cierre
++Soft Mix|Mezcla suave
++Spread|Dispersión
++Split Screen|Pantalla dividida
++Panels|Paneles
++Zoom Away|Alejamiento
++Monster|Monstruo
++Depth|Profundidad
++Stylised|Estilizado
++Vinyl|Vinilo
++Tone|Tono
++Warmth|Calidez
++Feather Edge|Borde difuminado
++Broadcast|Transmisión
++Presence|Presencia
++Alien|Alienígena
++Shift|Desplazamiento
++Sci-Fi|Ciencia ficción
++Cinematic|Cinemático
++Ivory|Marfil
++Everyday|Cotidiano
++Matte|Mate
++Marquee|Marquesina
++Lights|Luces
++Distort|Distorsión
++Star|Estrella
++Softness|Suavidad
++Text Shadow|Sombra de texto
++Colour|Color
++Pink Fuzz|Pelusa rosa
++Haze|Bruma
++Blush|Rubor
++Shade|Sombreado
++Tunnel|Túnel
++Space|Espacio
++Plate|Placa
++Daydream|Ensueño
++Silver|Plata
++Black & White|Blanco y negro
++Fade In|Aparecer
++Stylize|Estilizar
++Dreamy|De ensueño
++Natural|Natural
++Portrait|Retrato
++Normalize Loudness|Normalizar volumen
++Target|Objetivo
++Bloom Pulse|Pulso de resplandor
++Darkness|Oscuridad
++Blinks a second|Parpadeos por segundo
++City Lights|Luces de ciudad
++Forest|Bosque
++Scenery|Paisaje
++Retro Cartoon|Caricatura retro
++Levels|Niveles
++Key light|Luz principal
++Fill light|Luz de relleno
++Letterbox|Franjas de cine
++Bars|Barras
++Velvet|Terciopelo
++Film Grain|Grano de película
++Text Outline|Contorno de texto
++Flash Out|Destello de salida
++Soft Day|Día suave
++Film Burn|Quemado de película
++Heat|Calor
++Treble|Agudos
++Gain|Ganancia
++Wave|Onda
++Deep|Grave
++Pitch|Tono
++Body|Cuerpo
++Classic Chrome|Cromo clásico
++Film|Película
++Neon|Neón
++Punch|Pegada
++Crisp|Nítido
++Threshold|Umbral
++Radius|Radio
++Coolness|Frialdad
++Fresh|Fresco
++Rate|Frecuencia
++Halation|Halación
++Tint|Matiz
++Milk|Leche
++Cool|Frío
++Temperature|Temperatura
++Exposure|Exposición
++Lift|Elevación
++Red|Rojo
++Green|Verde
++Blue|Azul
++Retro 70s|Retro años 70
++Bass|Bajos
++Flash|Destello
++Noise|Ruido
++Light Leak|Fuga de luz
++Light leak|Fuga de luz
++Neon Night|Noche neón
++Vibe|Ambiente
++Doors|Puertas
++White Balance|Balance de blancos
++Zoom Out|Alejar
++Fresh Air|Aire fresco
++Fade to White|Fundido a blanco
++Bright|Brillante
++Midnight|Medianoche
++Push|Empujar
++Light Sweep|Barrido de luz
++Mic Echo|Eco de micrófono
++Delay|Retardo
++Walkie-Talkie|Walkie-talkie
++Crush|Saturar
++Blue Hour|Hora azul
++Kid|Niño
++Flash In|Destello de entrada
++Paper|Papel
++Texture|Textura
++Neon Edges|Bordes neón
++Delicious|Delicioso
++Western|Western
++Movies|Cine
++Centre X|Centro X
++Centre Y|Centro Y
++Old Film|Película antigua
++Concert|Concierto
++Confetti|Confeti
++Celebrate|Celebración
++Cathedral|Catedral
++Tremolo|Trémolo
++Chipmunk|Ardilla
++Summer '98|Verano del 98
++Seaside|Costa
++Snow|Nieve
++Beats a second|Pulsos por segundo
++Berry|Frutos rojos
++Chromatic Aberration|Aberración cromática
++Desert|Desierto
++Umber|Ocre
++Soften|Suavizar
++Noise Reduction|Reducción de ruido
++Clock Wipe|Barrido de reloj
++Squeeze|Comprimir
++Whip Pan|Barrido rápido
++Telephone|Teléfono
++Halftone|Semitono
++Dot size|Tamaño de punto
++Pull In|Atraer
++Dim behind|Atenuar fondo
++Sunset Glow|Brillo de atardecer
++Vivid|Vívido
++Swirl|Remolino
++Underwater|Bajo el agua
++Peach|Durazno
++Vivid Landscape|Paisaje vívido
++Twinkle|Titileo
++Tropical|Tropical
++Autumn|Otoño
++Pastel|Pastel
++RGB Split|Separación RGB
++Text Glow|Brillo de texto
++Gramophone|Gramófono
++Age|Antigüedad
++Fisheye|Ojo de pez
++Dread|Pavor
++Sub Boost|Refuerzo de graves
++Boost|Refuerzo
++Screen|Pantalla
++Iris In|Iris de entrada
++Turns|Vueltas
++Vibrance|Intensidad de color
++Fade Black|Fundido a negro
++Hold|Sostener
++Blur Out|Desenfoque de salida
++Chroma Key|Croma
++Key colour|Color del croma
++Similarity|Similitud
++Spill|Derrame
++Cave|Cueva
++Porcelain|Porcelana
++Cool Blue|Azul frío
++Chill|Relajado
++Curved Text|Texto curvo
++Bend|Curvatura
++Fade Out|Desvanecer
++Hall|Salón
++Night Drive|Paseo nocturno
++Soft Light|Luz suave
++Straighten|Enderezar
++Zoom In|Acercar
++Streetlamp|Farola
++Luma Key|Clave de luminancia
++Distorted|Distorsionado
++Muffled|Apagado
++Muffle|Amortiguar
++Across|Horizontal
++Down|Vertical
++Rotation|Rotación
++Round corners|Esquinas redondeadas
++Room|Habitación
++Teal & Orange|Turquesa y naranja
++Protect skin|Proteger piel
++Latte|Café con leche
++Robot|Robot
++Moody|Melancólico
++Vintage|Vintage
++Ripple|Onda
++More Adjustments|Más ajustes
++Flash Zoom|Zoom con destello
++High-Contrast Mono|Mono de alto contraste
++Close Down|Cierre
++Arcade|Arcade
++Fade White|Fundido a blanco
++Megaphone|Megáfono
++Bronze|Bronce
++Radio|Radio
++Gaussian Blur|Desenfoque gaussiano
++Fade to Black|Fundido a negro
++Thriller|Suspenso
++Kaleidoscope|Caleidoscopio
++Segments|Segmentos
++Turn|Giro
++Echo|Eco
++Decay|Decaimiento
++Falling Dust|Polvo cayendo
++Dust|Polvo
++Motion Blur|Desenfoque de movimiento
++Length|Longitud
++Bleed|Sangrado
++Lines|Líneas
++Fair|Claro
++Even|Uniforme
++Air|Aire
++Cold Future|Futuro frío
++Camera|Cámara
++Blur In|Desenfoque de entrada
++Diamond|Diamante
++Blur Dissolve|Disolución desenfocada
++Word by Word|Palabra por palabra
++Enhance Voice|Mejorar voz
++Golden Noir|Noir dorado
++Cube|Cubo
++Light Leak Flash|Destello de luz
++Iris Out|Iris de salida
++Chorus|Coro
++Mix|Mezcla
++Shape Wipe|Barrido con forma
++Sage|Salvia
++Camera Shake|Cámara temblorosa
++Outline Glow|Brillo de contorno
++Contrast Pop|Contraste intenso
++Stadium|Estadio
++Rosy|Rosado
++Lagoon|Laguna
++Water|Agua
++Haunt|Embrujado
++Golden Hour|Hora dorada
++Roll|Rodar
++Color Wheels|Ruedas de color
++Warm|Cálido
++Pixelate|Pixelar
++Reduce Image Noise|Reducir ruido de imagen
++Soft Mono|Mono suave
++Blockbuster|Superproducción
++Mono|Mono
++Colour filter|Filtro de color
++Glitch Warp|Distorsión glitch
++Blinds|Persianas
++Slats|Láminas
++Cloudless Sky|Cielo despejado
++Sky|Cielo
++Greens|Verdes
++Flashes a second|Destellos por segundo
++Winter Cool|Frío invernal
++Posterize|Posterizar
++Disco Lights|Luces de disco
++Linear Wipe|Barrido lineal
++Semitones|Semitonos
++Whisper|Susurro
++Comic Ink|Tinta de cómic
++Comics|Cómics
++Steps|Pasos
++Edit in CapCraft|Editar en CapCraft
++Red hue|Tono (rojo)
++Red saturation|Saturación (rojo)
++Red lightness|Luminosidad (rojo)
++Orange hue|Tono (naranja)
++Orange saturation|Saturación (naranja)
++Orange lightness|Luminosidad (naranja)
++Yellow hue|Tono (amarillo)
++Yellow saturation|Saturación (amarillo)
++Yellow lightness|Luminosidad (amarillo)
++Green hue|Tono (verde)
++Green saturation|Saturación (verde)
++Green lightness|Luminosidad (verde)
++Cyan hue|Tono (cian)
++Cyan saturation|Saturación (cian)
++Cyan lightness|Luminosidad (cian)
++Blue hue|Tono (azul)
++Blue saturation|Saturación (azul)
++Blue lightness|Luminosidad (azul)
++Purple hue|Tono (morado)
++Purple saturation|Saturación (morado)
++Purple lightness|Luminosidad (morado)
++Magenta hue|Tono (magenta)
++Magenta saturation|Saturación (magenta)
++Magenta lightness|Luminosidad (magenta)
