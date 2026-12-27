@@ -1,0 +1,45 @@
+format = 2
+
+[effect]
+id = "capcraft.water-reflection"
+name = "Reflejo en agua"
+version = 1
+kind = "effect"
+category = "Distort"
+order = 91
+intensity = "amount"
+description = "The picture above the waterline is mirrored below it, moving with the water."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 85
+step = 1
+unit = "%"
+
+[[param]]
+key = "level"
+label = "Water level"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "waves"
+label = "Waves"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
