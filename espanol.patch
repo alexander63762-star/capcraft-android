@@ -342,13 +342,13 @@ index 68f5e64..486747c 100644
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableIntStateOf
 diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt
-index cdfac54..dabfa60 100644
+index 19184ec..a3b820a 100644
 --- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt
 +++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/AutoCaptions.kt
-@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.width
- import androidx.compose.foundation.rememberScrollState
+@@ -21,7 +21,7 @@ import androidx.compose.foundation.rememberScrollState
  import androidx.compose.foundation.shape.CircleShape
  import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
 -import androidx.compose.material3.Text
 +import io.github.artcraftandroid.capcraft.ui.common.Text
  import androidx.compose.runtime.Composable
@@ -563,7 +563,7 @@ index 217d23d..afa22aa 100644
  import androidx.compose.runtime.DisposableEffect
  import androidx.compose.runtime.getValue
 diff --git a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt
-index bea9991..e285fd7 100644
+index a809e83..028e539 100644
 --- a/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt
 +++ b/src/crates/capcraft-android/android/app/src/main/java/io/github/artcraftandroid/capcraft/ui/editor/panels/OtherPanels.kt
 @@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.width
