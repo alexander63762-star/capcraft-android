@@ -719,6 +719,7 @@ impl MobileSession {
                 .clips
                 .iter()
                 .filter(|clip| clip.kind == ClipKind::Text && !before.contains(&clip.id))
+                .map(|clip| &**clip)
                 .collect();
             fresh.sort_by(|a, b| {
                 a.start
