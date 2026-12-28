@@ -10,9 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/artcraft-android/capcraft-android/releases"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/artcraft-android/capcraft-android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60"></a>
+  <a href="https://github.com/alexander63762-star/capcraft-android/releases"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/alexander63762-star/capcraft-android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60"></a>
 </p>
+
+> **🇲🇽 Versión de Alejandro:** editor de video gratis para Android con **361 efectos**, subtítulos palabra por palabra estilo neón, estilos y animaciones de subtítulos, y quitar fondos con IA local (modo Anime y objetos). Descarga el APK desde [Releases](https://github.com/alexander63762-star/capcraft-android/releases) e instálalo (Android 10 o más nuevo, teléfono de 64 bits). Es un fork de código abierto; gracias a los autores originales.
 
 <p align="center">
   <img alt="Rust engine" src="https://img.shields.io/badge/engine-Rust-lightblue?style=flat&logo=rust&logoColor=white">
