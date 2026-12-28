@@ -3,8 +3,8 @@
 # tag, with an empty "What's Changed" section. Fill that in on GitHub and publish the draft: it
 # becomes the latest release (betas too: while the app is in beta, every release is one).
 #
-# A manual run (Actions › Release › Run workflow) is a dry run: it builds the APK at the version in
-# gradle.properties and keeps it as the run's artifact, and releases nothing.
+# A manual run (Actions › Release › Run workflow) builds the signed APK at the version in
+# gradle.properties and drafts the matching GitHub release (v<version>) if it does not exist yet.
 #
 # The engine needs two native libraries a phone build cannot fetch from crates.io: FFmpeg, built
 # from source by src/scripts/ffmpeg-mobile.sh (cached, keyed by the script and the NDK), and the
@@ -38,6 +38,8 @@ jobs:
     name: APK
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    outputs:
+      version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - run: git apply *.patch
@@ -112,11 +114,9 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/release.p12"
             echo "CAPCRAFT_KEYSTORE=$RUNNER_TEMP/release.p12" >>"$GITHUB_ENV"
-          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+          else
             echo "::error::No release key: a release is never signed with the debug key"
             exit 1
-          else
-            echo "::warning::No release key: this dry run is signed with the debug key"
           fi
 
       - name: Build
@@ -162,7 +162,7 @@ jobs:
   release:
     name: GitHub Release
     needs: apk
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -176,6 +176,13 @@ jobs:
           path: dist
 
       - name: Draft the release
+        env:
+          VERSION: ${{ needs.apk.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "## What's Changed" -- dist/*
-          echo "Draft **$GITHUB_REF_NAME** is ready: fill in What's Changed and publish it." >>"$GITHUB_STEP_SUMMARY"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="v$VERSION"; fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; leaving it as is."
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "CapCraft $tag" --notes "## What's Changed" -- dist/*
+            echo "Draft **$tag** is ready: fill in What's Changed and publish it." >>"$GITHUB_STEP_SUMMARY"
+          fi
