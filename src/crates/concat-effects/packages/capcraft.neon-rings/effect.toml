@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.neon-rings"
+name = "Anillos de neón"
+version = 1
+kind = "effect"
+category = "Neon"
+order = 224
+intensity = "amount"
+description = "Neon rings pulse from the centre."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
