@@ -2,6 +2,7 @@ struct Params { amount: f32, speed: f32 }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
+    if (params.amount < 0.5) { return c; }
     let aspect = frame.size.x / max(frame.size.y, 1.0);
     let p = vec2<f32>(uv.x * aspect, uv.y);
     let t = frame.time * (0.2 + params.speed / 100.0 * 1.6);
@@ -12,7 +13,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let y = 0.18 + n * 0.08 + sin(uv.x * (4.0 + n * 2.0) + t * (0.5 + n * 0.2)) * 0.07;
         let d = uv.y - y;
         let band = exp(-d * d / select(0.0015, 0.012, d < 0.0));
-        let streak = 0.6 + 0.4 * sin(uv.x * 45.0 + sin(uv.x * 13.0 + t) * 3.0 + n);
+        let streak = 0.7 + 0.3 * sin(uv.x * 38.0 + t * 1.3 + n);
         light += mix(vec3<f32>(0.1, 1.0, 0.55), vec3<f32>(0.5, 0.25, 1.0), n * 0.5) * band * streak * 0.5;
     }
     return vec4<f32>(c.rgb + light * a, c.a);

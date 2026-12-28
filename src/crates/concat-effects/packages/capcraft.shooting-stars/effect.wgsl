@@ -2,12 +2,13 @@ struct Params { amount: f32, speed: f32 }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
+    if (params.amount < 0.5) { return c; }
     let aspect = frame.size.x / max(frame.size.y, 1.0);
     let p = vec2<f32>(uv.x * aspect, uv.y);
     let dir = normalize(vec2<f32>(-1.0, 0.6));
     let tail = 0.16;
     var light = 0.0;
-    for (var k: i32 = 0; k < 7; k++) {
+    for (var k: i32 = 0; k < 5; k++) {
         let n = f32(k);
         let clock = frame.time * (0.3 + params.speed / 100.0 * 0.8) + n * 0.37;
         let cycle = floor(clock);
@@ -22,7 +23,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             let d = length(pa + dir * h) / 0.0028;
             let tip = length(pa) / 0.008;
             let fade = 1.0 - h / tail;
-            light += (exp(-d * d) * fade * fade + exp(-tip * tip)) * sin(q * 3.14159);
+            light += (exp(-d * d) * fade * fade + exp(-tip * tip)) * (q * (1.0 - q) * 4.0);
         }
     }
     let glow = vec3<f32>(0.85, 0.93, 1.0) * light * params.amount / 100.0;

@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.electric-aura"
+name = "Aura eléctrica"
+version = 1
+kind = "effect"
+category = "Stylize"
+order = 117
+intensity = "amount"
+description = "Electric arcs crackle around the edges of the picture."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
