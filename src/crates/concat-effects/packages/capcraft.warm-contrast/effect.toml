@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.warm-contrast"
+name = "Contraste cálido"
+version = 1
+kind = "effect"
+category = "Tone"
+order = 230
+intensity = "amount"
+description = "Warm contrast for a cosy look."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
