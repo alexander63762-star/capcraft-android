@@ -10,7 +10,10 @@
 use std::sync::{Arc, OnceLock};
 
 use concat_project::Command;
-use concat_project::model::{ClipKind, TextStyle};
+use concat_project::commands::ClipPatch;
+use concat_project::model::{
+    AppliedFilter, ClipKind, KeyEase, KeyProperty, TextCase, TextStyle,
+};
 use concat_speech::transcribe::TranscribeRequest;
 use concat_speech::tts::SpeakRequest;
 use concat_speech::{DownloadProgress, JobStage, Speech, Transcriber};
@@ -646,6 +649,235 @@ impl MobileSession {
         };
         self.place_many(RowKind::Text, first, last - first, make, then)
     }
+
+    /// The captions remade one word at a time, neon-style: each word big,
+    /// bold and in capitals on its own clip, its colour cycling pink,
+    /// white and cyan, lit by the text-glow package and popping in as it
+    /// lands, then fading as the next word takes its place. A caption's
+    /// time is shared between its words by their letters, as [`chunks`]
+    /// shares it. One undo step; the word clips become the timeline's
+    /// captions, so every caption tool keeps working on them.
+    pub fn neon_word_captions(&self) -> Result<crate::session::TimelineView, MobileError> {
+        let (known, before, old) = self.with_session(|session| {
+            let timeline = session.project().active();
+            let known = caption_ids(timeline);
+            let before = timeline
+                .clips
+                .iter()
+                .filter(|clip| clip.kind == ClipKind::Text)
+                .map(|clip| clip.id.clone())
+                .collect::<std::collections::HashSet<_>>();
+            let mut old: Vec<(f64, f64, String, f64)> = timeline
+                .clips
+                .iter()
+                .filter(|clip| known.contains(&clip.id))
+                .filter_map(|clip| {
+                    clip.text.as_ref().map(|text| {
+                        (
+                            clip.start,
+                            clip.duration,
+                            text.content.clone(),
+                            clip.offset_y,
+                        )
+                    })
+                })
+                .collect();
+            old.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            Ok((known, before, old))
+        })?;
+        let words = neon_words(&old);
+        if words.is_empty() {
+            return Err(MobileError::Failed(
+                "Make captions first, then give them this look.".to_owned(),
+            ));
+        }
+        let first = words.first().map_or(0.0, |word| word.0);
+        let last = words.last().map_or(0.0, |word| word.0 + word.1);
+        let make_words = words.clone();
+        let make_known = known.clone();
+        let make = move |track_id: String| -> Vec<Command> {
+            let mut commands = vec![Command::RemoveClips {
+                clip_ids: make_known,
+                ripple: false,
+            }];
+            commands.extend(make_words.iter().map(
+                |(start, duration, word, colour, offset_y)| Command::AddTextClip {
+                    track_id: Some(track_id.clone()),
+                    above: false,
+                    start: *start,
+                    style: Some(neon_word_style(word, *colour)),
+                    duration: Some(*duration),
+                    offset_y: Some(*offset_y),
+                },
+            ));
+            commands
+        };
+        let then = move |after: &concat_project::model::Timeline| -> Vec<Command> {
+            // the word clips just made, in the order their words were
+            // planned, so each takes its own colour's glow and its pop
+            let mut fresh: Vec<&concat_project::model::Clip> = after
+                .clips
+                .iter()
+                .filter(|clip| clip.kind == ClipKind::Text && !before.contains(&clip.id))
+                .collect();
+            fresh.sort_by(|a, b| {
+                a.start
+                    .partial_cmp(&b.start)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let mut animations = match after.extra.get(ANIMATIONS) {
+                Some(serde_json::Value::Object(map)) => map.clone(),
+                _ => serde_json::Map::new(),
+            };
+            for id in &known {
+                animations.remove(id);
+            }
+            let mut commands = Vec::new();
+            for (clip, (_, duration, _, colour, _)) in fresh.iter().zip(words.iter()) {
+                commands.push(Command::UpdateClip {
+                    clip_id: clip.id.clone(),
+                    patch: ClipPatch {
+                        video_effects: Some(vec![neon_glow(*colour)]),
+                        ..ClipPatch::default()
+                    },
+                });
+                for (property, at, value) in neon_pop_keys(*duration) {
+                    commands.push(Command::SetClipKey {
+                        clip_id: clip.id.clone(),
+                        property,
+                        at,
+                        value,
+                        ease: KeyEase::IN_OUT,
+                    });
+                }
+                // kept as the panel keeps a chosen In, so the Animations
+                // panel shows the pop and can rebuild its keys
+                animations.insert(
+                    clip.id.clone(),
+                    serde_json::json!({
+                        "in": { "name": "Pop", "seconds": duration.min(0.25) }
+                    }),
+                );
+            }
+            commands.push(Command::SetTimelineExtra {
+                key: CAPTIONS.to_owned(),
+                value: Some(serde_json::json!(
+                    fresh.iter().map(|clip| clip.id.clone()).collect::<Vec<_>>()
+                )),
+            });
+            commands.push(Command::SetTimelineExtra {
+                key: ANIMATIONS.to_owned(),
+                value: if animations.is_empty() {
+                    None
+                } else {
+                    Some(serde_json::Value::Object(animations))
+                },
+            });
+            commands
+        };
+        self.place_many(RowKind::Text, first, last - first, make, then)
+    }
+}
+
+/// Where the timeline keeps each clip's chosen animations, by clip id; the
+/// Animations panel's own extra, written here so it shows the pop.
+const ANIMATIONS: &str = "capcraftAnimations";
+
+/// The neon cycle, word after word: pink, white, cyan. The hex is the
+/// letters' fill; the number is the same colour as a package's colour
+/// knob holds it, red, green, blue and alpha in one.
+const NEON_COLOURS: [(&str, u32); 3] = [
+    ("#ff2d78", 0xFF2D78FF),
+    ("#ffffff", 0xFFFFFFFF),
+    ("#00e5ff", 0x00E5FFFF),
+];
+
+/// One word of the neon template: big, bold capitals in its cycle colour,
+/// dark-outlined so it reads over any picture. The content keeps its own
+/// case - only the painting is capitals - so exported subtitles and a
+/// second run of the template read the words as they were written.
+fn neon_word_style(word: &str, colour: usize) -> TextStyle {
+    TextStyle {
+        content: word.to_owned(),
+        font_family: "Anton".to_owned(),
+        font_size: 0.08,
+        font_weight: 400.0,
+        text_case: TextCase::Upper,
+        color: NEON_COLOURS[colour % NEON_COLOURS.len()].0.to_owned(),
+        stroke_width: 0.006,
+        stroke_color: "#000000".to_owned(),
+        shadow: true,
+        max_width: 0.92,
+        ..TextStyle::default()
+    }
+}
+
+/// The text-glow package in a word's cycle colour: the neon light round
+/// its letters.
+fn neon_glow(colour: usize) -> AppliedFilter {
+    AppliedFilter {
+        id: "capcraft.text-glow".to_owned(),
+        params: [
+            (
+                "color".to_owned(),
+                NEON_COLOURS[colour % NEON_COLOURS.len()].1 as f64,
+            ),
+            ("strength".to_owned(), 85.0),
+            ("range".to_owned(), 65.0),
+        ]
+        .into_iter()
+        .collect(),
+        enabled: true,
+        keys: Default::default(),
+    }
+}
+
+/// A word's pop: in small and clear, overshooting a little as it lands,
+/// then fading out over its last stretch as the next word arrives. The
+/// pop takes about a fifth of a second, or most of a very short word.
+fn neon_pop_keys(duration: f64) -> Vec<(KeyProperty, f64, f64)> {
+    let span = (0.22 / duration.max(0.04)).clamp(0.05, 0.6);
+    vec![
+        (KeyProperty::Scale, 0.0, 0.3),
+        (KeyProperty::Scale, span * 0.6, 1.12),
+        (KeyProperty::Scale, span, 1.0),
+        (KeyProperty::Opacity, 0.0, 0.0),
+        (KeyProperty::Opacity, span * 0.3, 1.0),
+        (KeyProperty::Opacity, 0.85, 1.0),
+        (KeyProperty::Opacity, 1.0, 0.0),
+    ]
+}
+
+/// The captions in `old` - start, duration, words and height each - cut
+/// into one clip a word: start, duration, the word, its place in the
+/// colour cycle and the caption's height. A caption's time is shared by
+/// letters, and its last word ends where the caption did.
+fn neon_words(old: &[(f64, f64, String, f64)]) -> Vec<(f64, f64, String, usize, f64)> {
+    let mut words = Vec::new();
+    let mut colour = 0usize;
+    for (start, duration, content, offset_y) in old {
+        let parts: Vec<&str> = content.split_whitespace().collect();
+        if parts.is_empty() {
+            continue;
+        }
+        let letters: usize = parts
+            .iter()
+            .map(|word| word.chars().count())
+            .sum::<usize>()
+            .max(1);
+        let mut at = *start;
+        for (index, word) in parts.iter().enumerate() {
+            let length = if index + 1 == parts.len() {
+                (start + duration - at).max(0.04)
+            } else {
+                duration * word.chars().count() as f64 / letters as f64
+            };
+            words.push((at, length, (*word).to_owned(), colour, *offset_y));
+            colour += 1;
+            at += length;
+        }
+    }
+    words
 }
 
 #[uniffi::export]
@@ -821,5 +1053,31 @@ impl MobileSession {
             },
             |_| Vec::new(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn neon_words_share_a_caption_by_letters_and_cycle_colours() {
+        let old = vec![
+            (1.0, 2.0, "no te rindas".to_owned(), 0.32),
+            (3.5, 1.0, "sigue".to_owned(), 0.32),
+        ];
+        let words = neon_words(&old);
+        assert_eq!(words.len(), 4);
+        assert_eq!(words[0].2, "no");
+        // two letters of ten: the shortest share, first
+        assert!((words[0].1 - 2.0 * 2.0 / 10.0).abs() < 1e-9);
+        // the caption's last word ends where the caption did
+        assert!((words[2].0 + words[2].1 - 3.0).abs() < 1e-9);
+        // the colour cycle runs on across captions
+        assert_eq!(
+            words.iter().map(|word| word.3).collect::<Vec<_>>(),
+            vec![0, 1, 2, 3]
+        );
+        assert_eq!(words[3].0, 3.5);
     }
 }

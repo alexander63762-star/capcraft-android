@@ -150,6 +150,28 @@ fun CaptionTemplatesPanel(vm: EditorViewModel) {
                     }
                 }
             }
+            // the word-at-a-time neon template: not a look on the captions
+            // as they are, but the captions remade one word a clip, so it
+            // sits under the looks as a tile of its own, wide enough for
+            // its name and a taste of its colours
+            Box(
+                Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3A3A))
+                    .then(if (chosen == CAPTION_LOOKS.size) Modifier.border(2.dp, Color.White, RoundedCornerShape(8.dp)) else Modifier)
+                    .clickable {
+                        chosen = CAPTION_LOOKS.size
+                        vm.edit { neonWordCaptions() }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("NEÓN", style = Type.BodyStrong.copy(color = Color(0xFFFF2D78), fontWeight = FontWeight.Black))
+                        Text("PALABRA", style = Type.BodyStrong.copy(color = Color.White, fontWeight = FontWeight.Black))
+                        Text("A PALABRA", style = Type.BodyStrong.copy(color = Color(0xFF00E5FF), fontWeight = FontWeight.Black))
+                    }
+                    Text("Una palabra a la vez, con pop", style = Type.Small.copy(color = Palette.TextSecondary))
+                }
+            }
         }
     }
 }
