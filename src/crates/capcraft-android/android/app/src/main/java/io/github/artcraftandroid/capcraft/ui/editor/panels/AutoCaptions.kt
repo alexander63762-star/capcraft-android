@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -77,6 +78,18 @@ private val CAPTION_LOOKS = listOf(
     CaptionLook("Bold", shadow = true, family = "Anton", weight = 400),
     CaptionLook("Clean", color = "#000000", plate = "#ffffff"),
     CaptionLook("Soft", shadow = true, family = "Montserrat", weight = 700),
+    CaptionLook("Neón", color = "#39ff14", stroke = "#003b00", shadow = true, family = "Bebas Neue", weight = 400),
+    CaptionLook("Comic", color = "#ffffff", stroke = "#000000", shadow = true, family = "Bangers", weight = 400),
+    CaptionLook("Cursiva", color = "#ffffff", shadow = true, family = "Lobster", weight = 400),
+    CaptionLook("Playa", color = "#00e5ff", stroke = "#002b36", family = "Pacifico", weight = 400),
+    CaptionLook("Marcador", color = "#000000", plate = "#ffd60a", family = "Permanent Marker", weight = 400),
+    CaptionLook("Pixel", color = "#00ff99", stroke = "#000000", family = "Pixelify Sans", weight = 700),
+    CaptionLook("Elegante", color = "#ffe8a3", shadow = true, family = "Abril Fatface", weight = 400),
+    CaptionLook("Brocha", color = "#ff9f0a", stroke = "#000000", family = "Caveat Brush", weight = 400),
+    CaptionLook("Fuego", color = "#ff5e00", stroke = "#3a0000", shadow = true, family = "Anton", weight = 400),
+    CaptionLook("Hielo", color = "#d6f6ff", stroke = "#0a4a8a", shadow = true, family = "Montserrat", weight = 900),
+    CaptionLook("Morado", color = "#ffffff", plate = "#7b2ff7", family = "Montserrat", weight = 800),
+    CaptionLook("Rojo", color = "#ffffff", plate = "#e10600", family = "Anton", weight = 400),
 )
 
 /** The timeline's captions, as Auto captions and the caption files keep their ids. */
@@ -125,7 +138,7 @@ fun CaptionTemplatesPanel(vm: EditorViewModel) {
             )
             return@PanelFrame
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             CAPTION_LOOKS.chunked(4).forEachIndexed { row, looks ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     looks.forEachIndexed { i, l ->

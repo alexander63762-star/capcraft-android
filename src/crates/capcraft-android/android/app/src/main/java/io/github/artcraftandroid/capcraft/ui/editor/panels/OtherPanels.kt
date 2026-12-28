@@ -114,6 +114,14 @@ private val IN = listOf(
         run("rotation", 0.0 to b.rotation - 10, 0.2 to b.rotation + 8, 0.4 to b.rotation - 6, 0.6 to b.rotation + 4, 0.8 to b.rotation - 2, 1.0 to b.rotation) +
             run("scale", 0.0 to b.scale * 0.8, 1.0 to b.scale)
     },
+    Anim("Meteorito", "Slide") { b -> run("offsetX", 0.0 to b.x + 0.9, 1.0 to b.x) + run("offsetY", 0.0 to b.y - 0.9, 1.0 to b.y) + run("scale", 0.0 to b.scale * 1.8, 1.0 to b.scale) },
+    Anim("Sello", "Basic") { b -> run("scale", 0.0 to b.scale * 3.0, 0.6 to b.scale * 0.9, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
+    Anim("Gelatina", "Bounce") { b -> run("scale", 0.0 to b.scale * 0.4, 0.3 to b.scale * 1.35, 0.5 to b.scale * 0.75, 0.7 to b.scale * 1.15, 0.85 to b.scale * 0.95, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
+    Anim("Remolino", "Spin") { b -> run("rotation", 0.0 to b.rotation - 540, 1.0 to b.rotation) + run("offsetX", 0.0 to b.x - 0.5, 0.5 to b.x + 0.15, 1.0 to b.x) + run("scale", 0.0 to 0.0, 1.0 to b.scale) },
+    Anim("Zigzag", "Shake") { b -> run("offsetX", 0.0 to b.x - 0.6, 0.25 to b.x + 0.3, 0.5 to b.x - 0.15, 0.75 to b.x + 0.07, 1.0 to b.x) + run("offsetY", 0.0 to b.y + 0.4, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
+    Anim("Pluma", "Motion") { b -> run("offsetY", 0.0 to b.y - 0.35, 1.0 to b.y) + run("offsetX", 0.0 to b.x - 0.1, 0.35 to b.x + 0.08, 0.7 to b.x - 0.04, 1.0 to b.x) + run("rotation", 0.0 to b.rotation - 18, 0.35 to b.rotation + 12, 0.7 to b.rotation - 6, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
+    Anim("Parpadeo inicial", "Basic") { b -> run("opacity", 0.0 to 0.0, 0.15 to b.opacity, 0.3 to 0.0, 0.45 to b.opacity, 0.6 to 0.2, 1.0 to b.opacity) },
+    Anim("Portazo", "Spin") { b -> run("rotation", 0.0 to b.rotation - 90, 0.6 to b.rotation + 14, 0.8 to b.rotation - 6, 1.0 to b.rotation) + run("offsetY", 0.0 to b.y - 0.5, 0.6 to b.y, 1.0 to b.y) },
 )
 
 private fun inNamed(name: String) = IN.first { it.name == name }
@@ -149,6 +157,14 @@ private val OUT = listOf(
     backwards("Elastic out", inNamed("Elastic")),
     backwards("Pop down", inNamed("Pop up")),
     backwards("Wiggle out", inNamed("Wiggle in")),
+    backwards("Salida meteorito", inNamed("Meteorito")),
+    backwards("Quitar sello", inNamed("Sello")),
+    backwards("Salida gelatina", inNamed("Gelatina")),
+    backwards("Salida remolino", inNamed("Remolino")),
+    backwards("Salida zigzag", inNamed("Zigzag")),
+    backwards("Salida pluma", inNamed("Pluma")),
+    backwards("Parpadeo final", inNamed("Parpadeo inicial")),
+    backwards("Salida portazo", inNamed("Portazo")),
 )
 
 private val COMBO = listOf(
@@ -174,6 +190,12 @@ private val COMBO = listOf(
     Anim("Jump", "Motion") { b ->
         run("offsetY", 0.0 to b.y, 0.2 to b.y - 0.08, 0.4 to b.y, 0.5 to b.y, 0.7 to b.y - 0.08, 0.9 to b.y, 1.0 to b.y)
     },
+    Anim("Temblor fuerte", "Shake") { b -> (0..16).map { i -> Triple("offsetX", i / 16.0, b.x + if (i == 0 || i == 16) 0.0 else if (i % 2 == 0) 0.02 else -0.02) } },
+    Anim("Terremoto", "Shake") { b -> (0..16).map { i -> Triple("offsetY", i / 16.0, b.y + if (i == 0 || i == 16) 0.0 else if (i % 2 == 0) 0.015 else -0.015) } + (0..8).map { i -> Triple("rotation", i / 8.0, b.rotation + if (i == 0 || i == 8) 0.0 else if (i % 2 == 0) 3.0 else -3.0) } },
+    Anim("Ola suave", "Motion") { b -> run("offsetY", 0.0 to b.y, 0.25 to b.y - 0.025, 0.5 to b.y, 0.75 to b.y + 0.025, 1.0 to b.y) + run("rotation", 0.0 to b.rotation, 0.25 to b.rotation - 5, 0.5 to b.rotation, 0.75 to b.rotation + 5, 1.0 to b.rotation) },
+    Anim("Latido doble", "Basic") { b -> run("scale", 0.0 to b.scale, 0.12 to b.scale * 1.25, 0.24 to b.scale, 0.36 to b.scale * 1.18, 0.5 to b.scale, 1.0 to b.scale) },
+    Anim("Péndulo loco", "Motion") { b -> run("rotation", 0.0 to b.rotation, 0.25 to b.rotation - 20, 0.5 to b.rotation, 0.75 to b.rotation + 20, 1.0 to b.rotation) },
+    Anim("Neón titilante", "Basic") { b -> run("opacity", 0.0 to b.opacity, 0.1 to 0.25, 0.18 to b.opacity, 0.55 to b.opacity, 0.62 to 0.4, 0.7 to b.opacity, 1.0 to b.opacity) },
 )
 
 /** A title's or sticker's loops: a motion that ends where it began, played round and round. */

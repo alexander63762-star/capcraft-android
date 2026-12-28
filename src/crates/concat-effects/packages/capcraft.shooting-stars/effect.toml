@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.shooting-stars"
+name = "Estrellas fugaces"
+version = 1
+kind = "effect"
+category = "Nature"
+order = 93
+intensity = "amount"
+description = "Shooting stars with bright tails cross the picture."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 70
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
