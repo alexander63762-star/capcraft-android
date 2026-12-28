@@ -142,9 +142,16 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
     LaunchedEffect(vm.playing) {
         if (!vm.playing) return@LaunchedEffect
         withContext(AndroidUiDispatcher.Main) {
+            var lastTick = 0L
             while (isActive && vm.playing) {
-                androidx.compose.runtime.withFrameNanos { }
-                vm.tick()
+                // the clock at most ~66 times a second: on a 120 Hz screen every
+                // tick recomposes the timeline and overlay, and 60 is plenty
+                androidx.compose.runtime.withFrameNanos { nanos ->
+                    if (nanos - lastTick >= 15_000_000L) {
+                        lastTick = nanos
+                        vm.tick()
+                    }
+                }
             }
         }
     }
@@ -273,11 +280,27 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         val aspect = t.width.toFloat() / t.height.toFloat().coerceAtLeast(1f)
         val (shownW, shownH) = if (boxW / boxH > aspect) (boxH * aspect) to boxH else boxW to (boxW / aspect)
         // the frame the engine draws: the shown size, at most 1080 on its short side
-        // paused, 720 while playing so effects keep up on modest phones
-        val cap = min(1f, (if (vm.playing) 720f else 1080f) / min(shownW, shownH).coerceAtLeast(1f))
+        // paused; while playing it starts at 720 and steps down (540, 432) when
+        // frames take too long to make, back up when they are quick again, so a
+        // heavy effect stays fluid on a modest phone instead of stuttering.
+        // Export is untouched: it always renders at the chosen size.
+        var playCap by remember { mutableStateOf(720f) }
+        var capChangedAt by remember { mutableStateOf(0L) }
+        val cap = min(1f, (if (vm.playing) playCap else 1080f) / min(shownW, shownH).coerceAtLeast(1f))
         val frameW = ((shownW * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val frameH = ((shownH * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
-        val image = rememberFrames(vm, frameW, frameH)
+        val image = rememberFrames(vm, frameW, frameH) { slow ->
+            val now = SystemClock.uptimeMillis()
+            if (now - capChangedAt >= 2_500L) {
+                val next = if (slow) when (playCap) { 720f -> 540f; 540f -> 432f; else -> 432f }
+                    else when (playCap) { 432f -> 540f; 540f -> 720f; else -> 720f }
+                if (next != playCap) {
+                    playCap = next
+                    capChangedAt = now
+                    android.util.Log.d("CapCraft", "preview cap now %.0f".format(next))
+                }
+            }
+        }
         Box(
             Modifier
                 .size(with(density) { shownW.toDp() }, with(density) { shownH.toDp() })
@@ -346,7 +369,7 @@ private class FrameBuffers {
 }
 
 @Composable
-private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageBitmap? {
+private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int, onPace: (Boolean) -> Unit = {}): ImageBitmap? {
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     val buffers = remember { FrameBuffers() }
     val meter = remember { ScrubMeter() }
@@ -362,12 +385,19 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
             val den = (vm.timeline?.fpsDen ?: 1L).coerceAtLeast(1L)
             fun frameAt(us: Long) = us * num / (den * 1_000_000L)
             fun timeOf(frame: Long) = (4 * frame + 1) * den * 1_000_000L / (4 * num)
+            var makeNanos = 0L
+            var made = 0
             suspend fun make(frame: Long): Bitmap? {
-                val pic = withContext(Threads.preview) {
-                    runCatching { s.frame(timeOf(frame), width.toUInt(), height.toUInt(), Motion.PLAYING) }.getOrNull()
+                val started = System.nanoTime()
+                // the pixel copy into the bitmap runs on the preview thread too:
+                // megabytes a frame on the main thread is what makes taps feel late
+                val b = withContext(Threads.preview) {
+                    val pic = runCatching { s.frame(timeOf(frame), width.toUInt(), height.toUInt(), Motion.PLAYING) }.getOrNull()
+                    pic?.intoBitmap(buffers.take())
                 } ?: return null
-                val b = pic.intoBitmap(buffers.take()) ?: return null
                 buffers.put(b)
+                makeNanos += System.nanoTime() - started
+                made++
                 return b
             }
             var shown = -1L
@@ -392,22 +422,38 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                     val now = System.nanoTime()
                     if (now - since >= 2_000_000_000L) {
                         android.util.Log.d("CapCraft", "preview %.1f fps at %dx%d, %d frames skipped".format(frames * 1e9 / (now - since), width, height, skipped))
+                        // tell the monitor how hard frames are to make, so it can
+                        // lower or raise the playing size (see Preview)
+                        if (made > 0) {
+                            val budget = 1_000_000_000L * den / num
+                            val avg = makeNanos / made
+                            if (avg > budget * 9 / 10) onPace(true) else if (avg < budget * 45 / 100) onPace(false)
+                        }
                         frames = 0
                         skipped = 0
+                        makeNanos = 0
+                        made = 0
                         since = now
                     }
-                    readyFrame = frame + 1
-                    ready = make(readyFrame) ?: break
+                    // only make the next frame ahead while it is still ahead:
+                    // one the playhead has already passed would be thrown away
+                    if (frameAt(vm.playhead) <= frame + 1) {
+                        readyFrame = frame + 1
+                        ready = make(readyFrame) ?: break
+                    } else {
+                        readyFrame = -1
+                        ready = null
+                    }
                 }
             }
         } else {
             suspend fun show(at: Long, motion: Motion) {
                 val started = System.nanoTime()
-                val pic = withContext(Threads.preview) {
-                    runCatching { s.frame(at, width.toUInt(), height.toUInt(), motion) }.getOrNull()
+                val b = withContext(Threads.preview) {
+                    val pic = runCatching { s.frame(at, width.toUInt(), height.toUInt(), motion) }.getOrNull()
+                    pic?.intoBitmap(buffers.take())
                 } ?: return
                 if (motion == Motion.SCRUBBING) meter.add(started)
-                val b = pic.intoBitmap(buffers.take()) ?: return
                 buffers.put(b)
                 vm.lastFrame = b
                 image = b.asImageBitmap()
