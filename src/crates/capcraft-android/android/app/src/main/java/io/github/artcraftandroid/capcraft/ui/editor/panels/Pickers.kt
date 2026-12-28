@@ -207,15 +207,26 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
     fun apply(p: PackageInfo?) {
         if (onClip && clip != null) {
             val key = if (kind == "audio") "filters" else "videoEffects"
-            val json = vm.clipJson(clip.id)
-            val chain = json?.optJSONArray(key) ?: JSONArray()
-            val next = JSONArray()
-            for (i in 0 until chain.length()) {
-                val link = chain.getJSONObject(i)
-                if (link.optString("id") !in ids) next.put(link)
+            // an effect or filter put on a caption goes on every caption,
+            // each keeping the links that are its own (a word's neon glow,
+            // say), all in one undo step; any other clip keeps it to itself
+            val targets = if (kind != "audio" && clip.id in vm.captions) {
+                vm.captions.filter { vm.clip(it) != null }.ifEmpty { listOf(clip.id) }
+            } else {
+                listOf(clip.id)
             }
-            if (p != null) next.put(JSONObject().put("id", p.id).put("params", JSONObject()))
-            vm.patch(clip.id, JSONObject().put(key, next))
+            val batch = JSONArray()
+            for (target in targets) {
+                val chain = vm.clipJson(target)?.optJSONArray(key) ?: JSONArray()
+                val next = JSONArray()
+                for (i in 0 until chain.length()) {
+                    val link = chain.getJSONObject(i)
+                    if (link.optString("id") !in ids) next.put(JSONObject(link.toString()))
+                }
+                if (p != null) next.put(JSONObject().put("id", p.id).put("params", JSONObject()))
+                batch.put(JSONObject().put("op", "updateClip").put("clipId", target).put("patch", JSONObject().put(key, next)))
+            }
+            vm.edit { applyBatch(batch.toString()) }
         } else if (layerSelected && clip != null) {
             if (p == null) {
                 vm.edit { delete(listOf(clip.id)) }
@@ -370,17 +381,31 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
                     } else if (p != null && p.intensity.isNotEmpty()) {
                         val param = p.params.firstOrNull { it.key == p.intensity } ?: return@ValueSlider
                         val value = param.min + (param.max - param.min) * v / 100.0
-                        val json = vm.clipJson(clip.id) ?: return@ValueSlider
-                        val chain = json.optJSONArray("videoEffects") ?: return@ValueSlider
-                        for (i in 0 until chain.length()) {
-                            val link = chain.getJSONObject(i)
-                            if (link.optString("id") == p.id) {
-                                val params = link.optJSONObject("params") ?: JSONObject()
-                                params.put(p.intensity, value)
-                                link.put("params", params)
+                        // the strength follows the effect: on a caption it
+                        // moves on every caption at once
+                        val targets = if (clip.id in vm.captions) {
+                            vm.captions.filter { vm.clip(it) != null }.ifEmpty { listOf(clip.id) }
+                        } else {
+                            listOf(clip.id)
+                        }
+                        val batch = JSONArray()
+                        for (target in targets) {
+                            val chain = vm.clipJson(target)?.optJSONArray("videoEffects") ?: continue
+                            var touched = false
+                            for (i in 0 until chain.length()) {
+                                val link = chain.getJSONObject(i)
+                                if (link.optString("id") == p.id) {
+                                    val params = link.optJSONObject("params") ?: JSONObject()
+                                    params.put(p.intensity, value)
+                                    link.put("params", params)
+                                    touched = true
+                                }
+                            }
+                            if (touched) {
+                                batch.put(JSONObject().put("op", "updateClip").put("clipId", target).put("patch", JSONObject().put("videoEffects", chain)))
                             }
                         }
-                        vm.patch(clip.id, JSONObject().put("videoEffects", chain), gesture = "strength")
+                        if (batch.length() > 0) vm.command(JSONObject().put("op", "batch").put("commands", batch), "strength")
                     }
                 },
                 onDone = { vm.endGesture() },
@@ -418,14 +443,29 @@ private fun BoxScope.KeptMark() {
 /** The settings of [p] a slider can set: numbers with a range, not colours. */
 internal fun adjustable(p: PackageInfo) = p.params.filter { it.max > it.min && it.max < 1e6 }.take(4)
 
-/** Sets knob [key] of the [pkg] link on [clipId]'s chain to [value]. */
+/** Sets knob [key] of the [pkg] link on [clipId]'s chain to [value]; on a caption, on every caption's. */
 internal fun setKnob(vm: EditorViewModel, clipId: String, pkg: String, key: String, value: Double, gesture: String) {
-    val chain = vm.clipJson(clipId)?.optJSONArray("videoEffects") ?: return
-    for (i in 0 until chain.length()) {
-        val link = chain.getJSONObject(i)
-        if (link.optString("id") == pkg) link.put("params", (link.optJSONObject("params") ?: JSONObject()).put(key, value))
+    val targets = if (clipId in vm.captions) {
+        vm.captions.filter { vm.clip(it) != null }.ifEmpty { listOf(clipId) }
+    } else {
+        listOf(clipId)
     }
-    vm.patch(clipId, JSONObject().put("videoEffects", chain), gesture)
+    val batch = JSONArray()
+    for (target in targets) {
+        val chain = vm.clipJson(target)?.optJSONArray("videoEffects") ?: continue
+        var touched = false
+        for (i in 0 until chain.length()) {
+            val link = chain.getJSONObject(i)
+            if (link.optString("id") == pkg) {
+                link.put("params", (link.optJSONObject("params") ?: JSONObject()).put(key, value))
+                touched = true
+            }
+        }
+        if (touched) {
+            batch.put(JSONObject().put("op", "updateClip").put("clipId", target).put("patch", JSONObject().put("videoEffects", chain)))
+        }
+    }
+    if (batch.length() > 0) vm.command(JSONObject().put("op", "batch").put("commands", batch), gesture)
 }
 
 /** A chosen effect's own settings on a clip, each on its slider, as the reference's Adjust shows them. */

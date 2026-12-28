@@ -334,7 +334,7 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Timeline))
         // the look on every caption, on the tabs that set it
-        if (caption && tab in setOf(1, 2, 3, 6)) {
+        if (caption && tab in setOf(1, 2, 3, 4, 5, 6)) {
             Row(
                 Modifier.padding(start = 14.dp, top = 8.dp, bottom = 2.dp).clickable { toAll = !toAll }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -442,14 +442,14 @@ fun TextPanel(vm: EditorViewModel, clipId: String?, startTab: Int = 3) {
                             }
                         }
                     }
-                    3 -> StylesTab(vm, id, style, ::change) { words -> text = words }
-                    4 -> WordArtTab(vm, id, style, ::change)
+                    3 -> StylesTab(vm, id, style, caption && toAll, ::change) { words -> text = words }
+                    4 -> WordArtTab(vm, id, style, caption && toAll, ::change)
                     5 -> {
                         val made = id
                         if (made == null) {
                             Text("Type the words first, then choose how they come and go.", style = Type.Small, modifier = Modifier.padding(top = 16.dp))
                         } else {
-                            AnimationChoices(vm, made)
+                            AnimationChoices(vm, made, toAll = caption && toAll)
                         }
                     }
                     6 -> BubblesTab(style) { b ->
@@ -755,7 +755,7 @@ private fun wornSignature(vm: EditorViewModel, clipId: String, style: JSONObject
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, change: (String?, JSONObject.() -> Unit) -> Unit) {
+private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, toAll: Boolean, change: (String?, JSONObject.() -> Unit) -> Unit) {
     val made = clipId ?: run {
         Text("Type the words first, then give them an effect.", style = Type.Small, modifier = Modifier.padding(16.dp))
         return
@@ -797,6 +797,7 @@ private fun WordArtTab(vm: EditorViewModel, clipId: String?, style: JSONObject, 
                 SHADOW to look?.shadow?.let { JSONObject().put("color", packedColour(it)).put("opacity", 80).put("blur", 10).put("distance", 25).put("angle", 45) },
             ),
             "word-art",
+            toAll,
         )
         vm.endGesture()
     }
@@ -1147,37 +1148,38 @@ private fun styleParams(vm: EditorViewModel, clipId: String?, pkg: String): JSON
 /**
  * Puts [params] on the title's [pkg] link, or takes the link off (null). The style packages lead
  * the chain in [STYLE_ORDER], so the letters are bent before they glow and cast a shadow; the
- * title's other effects follow as they were.
+ * title's other effects follow as they were. With [toAll] on a caption, every caption's chain
+ * gets it in one step, each keeping its own other links.
  */
-private fun setStyle(vm: EditorViewModel, clipId: String, pkg: String, params: JSONObject?, gesture: String? = null) {
-    val old = vm.clipJson(clipId)?.optJSONArray("videoEffects") ?: JSONArray()
-    val styles = HashMap<String, Any>()
-    val rest = JSONArray()
-    for (i in 0 until old.length()) {
-        val link = old.getJSONObject(i)
-        if (link.optString("id") in STYLE_ORDER) styles[link.optString("id")] = link else rest.put(link)
-    }
-    if (params == null) styles.remove(pkg) else styles[pkg] = JSONObject().put("id", pkg).put("params", params)
-    val next = JSONArray()
-    STYLE_ORDER.forEach { id -> styles[id]?.let(next::put) }
-    for (i in 0 until rest.length()) next.put(rest.get(i))
-    vm.patch(clipId, JSONObject().put("videoEffects", next), gesture)
-}
+private fun setStyle(vm: EditorViewModel, clipId: String, pkg: String, params: JSONObject?, gesture: String? = null, toAll: Boolean = false) =
+    setStyles(vm, clipId, mapOf(pkg to params), gesture, toAll)
 
 /** [setStyle] for several packages at once, in one change of the chain (null takes one off). */
-private fun setStyles(vm: EditorViewModel, clipId: String, params: Map<String, JSONObject?>, gesture: String? = null) {
-    val old = vm.clipJson(clipId)?.optJSONArray("videoEffects") ?: JSONArray()
-    val styles = HashMap<String, Any>()
-    val rest = JSONArray()
-    for (i in 0 until old.length()) {
-        val link = old.getJSONObject(i)
-        if (link.optString("id") in STYLE_ORDER) styles[link.optString("id")] = link else rest.put(link)
+private fun setStyles(vm: EditorViewModel, clipId: String, params: Map<String, JSONObject?>, gesture: String? = null, toAll: Boolean = false) {
+    val targets = if (toAll && clipId in vm.captions) {
+        vm.captions.filter { vm.clip(it) != null }.ifEmpty { listOf(clipId) }
+    } else {
+        listOf(clipId)
     }
-    params.forEach { (pkg, value) -> if (value == null) styles.remove(pkg) else styles[pkg] = JSONObject().put("id", pkg).put("params", value) }
-    val next = JSONArray()
-    STYLE_ORDER.forEach { id -> styles[id]?.let(next::put) }
-    for (i in 0 until rest.length()) next.put(rest.get(i))
-    vm.patch(clipId, JSONObject().put("videoEffects", next), gesture)
+    val batch = org.json.JSONArray()
+    for (target in targets) {
+        val old = vm.clipJson(target)?.optJSONArray("videoEffects") ?: org.json.JSONArray()
+        val styles = HashMap<String, Any>()
+        val rest = org.json.JSONArray()
+        for (i in 0 until old.length()) {
+            val link = old.getJSONObject(i)
+            if (link.optString("id") in STYLE_ORDER) styles[link.optString("id")] = link else rest.put(link)
+        }
+        params.forEach { (pkg, value) ->
+            if (value == null) styles.remove(pkg)
+            else styles[pkg] = JSONObject().put("id", pkg).put("params", JSONObject(value.toString()))
+        }
+        val next = org.json.JSONArray()
+        STYLE_ORDER.forEach { id -> styles[id]?.let(next::put) }
+        for (i in 0 until rest.length()) next.put(rest.get(i))
+        batch.put(JSONObject().put("op", "updateClip").put("clipId", target).put("patch", JSONObject().put("videoEffects", next)))
+    }
+    vm.command(JSONObject().put("op", "batch").put("commands", batch), gesture)
 }
 
 /** A `#rrggbb` colour as a package's colour knob holds it: red, green, blue and alpha in one number. */
@@ -1206,6 +1208,7 @@ private fun StylesTab(
     vm: EditorViewModel,
     clipId: String?,
     style: JSONObject,
+    toAll: Boolean,
     change: (String?, JSONObject.() -> Unit) -> Unit,
     onWords: (String) -> Unit,
 ) {
@@ -1293,7 +1296,7 @@ private fun StylesTab(
                 title = "Thickness",
             )
         }
-        2 -> GlowPart(vm, clipId ?: return)
+        2 -> GlowPart(vm, clipId ?: return, toAll)
         3 -> {
             val plate = style.optString("background")
             val hex = plate.take(7).takeIf { it.length == 7 }
@@ -1339,8 +1342,8 @@ private fun StylesTab(
                 )
             }
         }
-        4 -> ShadowPart(vm, clipId ?: return, style, change)
-        5 -> CurvePart(vm, clipId ?: return)
+        4 -> ShadowPart(vm, clipId ?: return, style, toAll, change)
+        5 -> CurvePart(vm, clipId ?: return, toAll)
         6 -> {
             // across: left, centre and right; down, a column per line: the same three read top to bottom
             val vertical = style.optBoolean("vertical", false)
@@ -1411,15 +1414,15 @@ private fun StylesTab(
 
 /** The Glow part: none or a soft light, then its colour, how strong and how far it spreads. */
 @Composable
-private fun GlowPart(vm: EditorViewModel, clipId: String) {
+private fun GlowPart(vm: EditorViewModel, clipId: String, toAll: Boolean) {
     val glow = styleParams(vm, clipId, GLOW)
     fun glowWith(gesture: String?, edit: JSONObject.() -> Unit) {
         val next = JSONObject((glow ?: JSONObject().put("color", packedColour("#ffffff")).put("strength", 60).put("range", 50)).toString())
         next.edit()
-        setStyle(vm, clipId, GLOW, next, gesture)
+        setStyle(vm, clipId, GLOW, next, gesture, toAll)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StyleTile(glow == null, { setStyle(vm, clipId, GLOW, null) }) { Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 20.dp) }
+        StyleTile(glow == null, { setStyle(vm, clipId, GLOW, null, toAll = toAll) }) { Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 20.dp) }
         StyleTile(glow != null, { if (glow == null) glowWith(null) {} }) {
             Text(
                 "Aa",
@@ -1457,7 +1460,7 @@ private fun GlowPart(vm: EditorViewModel, clipId: String) {
  * package's when anything is changed.
  */
 @Composable
-private fun ShadowPart(vm: EditorViewModel, clipId: String, style: JSONObject, change: (String?, JSONObject.() -> Unit) -> Unit) {
+private fun ShadowPart(vm: EditorViewModel, clipId: String, style: JSONObject, toAll: Boolean, change: (String?, JSONObject.() -> Unit) -> Unit) {
     val shadow = styleParams(vm, clipId, SHADOW)
     val plain = style.optBoolean("shadow", false)
     fun shadowWith(gesture: String?, edit: JSONObject.() -> Unit) {
@@ -1468,14 +1471,14 @@ private fun ShadowPart(vm: EditorViewModel, clipId: String, style: JSONObject, c
         // one shadow at a time, and the two changes one undo step
         val fold = gesture ?: "text-shadow"
         if (plain) change(fold) { put("shadow", false) }
-        setStyle(vm, clipId, SHADOW, next, fold)
+        setStyle(vm, clipId, SHADOW, next, fold, toAll)
         if (gesture == null) vm.endGesture()
     }
     val chosen = shadow?.let { hexColour(it.optDouble("color", 255.0)) } ?: if (plain) "#000000" else null
     SwatchRow(chosen, allowNone = true, vm = vm) { c ->
         if (c == null) {
             if (plain) change("text-shadow") { put("shadow", false) }
-            setStyle(vm, clipId, SHADOW, null, "text-shadow")
+            setStyle(vm, clipId, SHADOW, null, "text-shadow", toAll)
             vm.endGesture()
         } else {
             shadowWith(null) { put("color", packedColour(c)) }
@@ -1519,18 +1522,18 @@ private fun ShadowPart(vm: EditorViewModel, clipId: String, style: JSONObject, c
 
 /** The Curve part: straight or on an arc, then how far it bends either way. */
 @Composable
-private fun CurvePart(vm: EditorViewModel, clipId: String) {
+private fun CurvePart(vm: EditorViewModel, clipId: String, toAll: Boolean) {
     val curve = styleParams(vm, clipId, CURVE)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StyleTile(curve == null, { setStyle(vm, clipId, CURVE, null) }) { Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 20.dp) }
-        StyleTile(curve != null, { if (curve == null) setStyle(vm, clipId, CURVE, JSONObject().put("bend", 50)) }) { ArcWord("ABCDE") }
+        StyleTile(curve == null, { setStyle(vm, clipId, CURVE, null, toAll = toAll) }) { Glyph(LucideIcons.CircleSlash, Palette.TextSecondary, size = 20.dp) }
+        StyleTile(curve != null, { if (curve == null) setStyle(vm, clipId, CURVE, JSONObject().put("bend", 50), toAll = toAll) }) { ArcWord("ABCDE") }
     }
     if (curve == null) return
     ValueSlider(
         value = curve.optDouble("bend", 50.0).toFloat(),
         range = -100f..100f,
         label = { "${it.toInt()}" },
-        onChange = { v -> setStyle(vm, clipId, CURVE, JSONObject().put("bend", v.toInt()), "text-curve") },
+        onChange = { v -> setStyle(vm, clipId, CURVE, JSONObject().put("bend", v.toInt()), "text-curve", toAll) },
         onDone = { vm.endGesture() },
         title = "Intensity",
     )
