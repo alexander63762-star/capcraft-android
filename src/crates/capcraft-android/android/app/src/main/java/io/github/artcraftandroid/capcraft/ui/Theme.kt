@@ -10,32 +10,32 @@ import androidx.compose.ui.unit.sp
 
 /** CapCraft's palette: a black editor with one cyan accent. */
 object Palette {
-    val Black = Color(0xFF000000)
+    val Black = Color(0xFF06131F)
     /** The editor's chrome: top bar, timeline and dock. */
-    val Chrome = Color(0xFF0D0D0D)
+    val Chrome = Color(0xFF0A1C2C)
     /** Panels and sheets over the editor. */
-    val Panel = Color(0xFF1A1A1A)
+    val Panel = Color(0xFF12293D)
     /** Cards and raised rows. */
-    val Card = Color(0xFF242424)
-    val CardPressed = Color(0xFF2E2E2E)
-    val Divider = Color(0xFF2A2A2A)
-    val Accent = Color(0xFF00CAE0)
+    val Card = Color(0xFF1A354C)
+    val CardPressed = Color(0xFF24445F)
+    val Divider = Color(0xFF213F58)
+    val Accent = Color(0xFF81D4FA)
     /** Words on the accent: the Export button's dark ink. */
-    val OnAccent = Color(0xFF1E2129)
+    val OnAccent = Color(0xFF06283D)
     /** The editor's top part: top bar, preview surround and play bar. */
-    val EditorTop = Color(0xFF141414)
+    val EditorTop = Color(0xFF0E2235)
     /** The timeline and the bottom bar under it. */
-    val Timeline = Color(0xFF1C1C1C)
+    val Timeline = Color(0xFF132B40)
     /** The bottom bar while a clip is selected, and the panels. */
-    val DockSelected = Color(0xFF262626)
+    val DockSelected = Color(0xFF1B374F)
     /** The back button of a bottom bar level. */
-    val DockBack = Color(0xFF3C3C3C)
+    val DockBack = Color(0xFF2C5270)
     /** Labels and icons in the bottom bar. */
     val DockText = Color(0xFFD4D4D4)
     /** The resolution chip in the top bar. */
-    val Chip = Color(0xFF292A2C)
+    val Chip = Color(0xFF1F3D56)
     /** The "add audio" / "add text" rows and their tiles. */
-    val HintRow = Color(0xFF262626)
+    val HintRow = Color(0xFF1B374F)
     val HintIcon = Color(0xFF6B6B70)
     val Text = Color(0xFFFFFFFF)
     val TextSecondary = Color(0xFFA3A3A3)
