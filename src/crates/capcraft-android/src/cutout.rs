@@ -51,16 +51,27 @@ fn reported(listener: &dyn SpeechListener, progress: Progress) {
 impl MobileSession {
     /// Takes the background off a picture clip (`on`), finding its masks on
     /// a thread of its own and reporting through `listener`; or puts it back
-    /// (`on` false).
+    /// (`on` false). `subject` names the model that looks for the thing kept:
+    /// "person" always the person model, "object" always the object model
+    /// (the one that recuts drawings and things), anything else automatic —
+    /// the person model first, the object model only when it finds nobody.
+    /// Asking again with another subject re-analyses: each subject keeps its
+    /// masks in its own store, so a mask another model made is never reused.
     pub fn remove_background(
         self: Arc<Self>,
         clip_id: String,
         on: bool,
+        subject: String,
         listener: Arc<dyn SpeechListener>,
     ) -> Result<(), MobileError> {
+        let subject = match subject.as_str() {
+            "person" => Subject::Person,
+            "object" => Subject::Object,
+            _ => Subject::Auto,
+        };
         let cutout = on.then(|| Cutout {
             mode: CutoutMode::Auto,
-            subject: Subject::Auto,
+            subject,
             feather: 0.002,
             strokes: Vec::new(),
         });

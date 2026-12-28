@@ -142,7 +142,7 @@ fun CustomCutoutPanel(vm: EditorViewModel) {
         val s = vm.session ?: return@LaunchedEffect
         progress = "Finding the subject" to 0f
         withContext(Threads.commands) {
-            runCatching { s.removeBackground(clip.id, true, listener) }
+            runCatching { s.removeBackground(clip.id, true, "auto", listener) }
                 .onFailure { e -> withContext(Dispatchers.Main) { progress = null; vm.message = e.userMessage } }
         }
     }

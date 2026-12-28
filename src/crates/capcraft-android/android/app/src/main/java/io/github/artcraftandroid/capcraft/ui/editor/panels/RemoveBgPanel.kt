@@ -126,15 +126,17 @@ fun cutoutOn(vm: EditorViewModel, clip: ClipView): Boolean {
 }
 
 /**
- * Auto removal: the background taken off the selected clip by the engine's segmentation model on
- * the phone (fetched the first time), with its progress and a way to stop; or, when it is off
- * already, put back at once.
+ * Auto removal: the background taken off the selected clip by one of the engine's segmentation
+ * models on the phone (fetched the first time), chosen here before anything starts - automatic,
+ * the person model, or the object model that recuts anime and things - with its progress and a
+ * way to stop. When the background is already off, the same choices redo it with another model,
+ * and the last row puts the background back.
  */
 @Composable
 fun RemoveBgPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip ?: run { vm.panel = null; return }
     val scope = rememberCoroutineScope()
-    var progress by remember { mutableStateOf<Pair<String, Float>?>("Removing the background" to 0f) }
+    var progress by remember { mutableStateOf<Pair<String, Float>?>(null) }
     val listener = remember {
         object : SpeechListener {
             override fun onProgress(fraction: Float, stage: String) {
@@ -161,22 +163,43 @@ fun RemoveBgPanel(vm: EditorViewModel) {
         }
     }
     val wasOn = remember(clip.id) { cutoutOn(vm, clip) }
-    LaunchedEffect(clip.id) {
-        val s = vm.session ?: return@LaunchedEffect
-        withContext(Threads.commands) {
-            runCatching { s.removeBackground(clip.id, !wasOn, listener) }
-                .onFailure { e -> withContext(Dispatchers.Main) { vm.message = e.userMessage; vm.panel = null } }
+    // the model the clip's cutout was made with, so its row can say so
+    val current = remember(clip.id) {
+        vm.clipJson(clip.id)?.optJSONObject("cutout")?.optString("subject", "auto") ?: "auto"
+    }
+    fun start(subject: String) {
+        if (progress != null) return
+        val s = vm.session ?: return
+        progress = "Removing the background" to 0f
+        scope.launch(Threads.commands) {
+            runCatching { s.removeBackground(clip.id, true, subject, listener) }
+                .onFailure { e ->
+                    scope.launch(Dispatchers.Main) { progress = null; vm.message = e.userMessage; vm.panel = null }
+                }
         }
-        if (wasOn) vm.message = "Background restored"
+    }
+    fun restore() {
+        if (progress != null) return
+        val s = vm.session ?: return
+        progress = "Removing the background" to 0f
+        scope.launch(Threads.commands) {
+            runCatching { s.removeBackground(clip.id, false, "auto", listener) }
+                .onFailure { e ->
+                    scope.launch(Dispatchers.Main) { progress = null; vm.message = e.userMessage; vm.panel = null }
+                }
+        }
+        vm.message = "Background restored"
     }
     fun stop() {
-        vm.session?.let { s -> scope.launch(Threads.commands) { runCatching { s.cancelBackground() } } }
+        if (progress != null) {
+            vm.session?.let { s -> scope.launch(Threads.commands) { runCatching { s.cancelBackground() } } }
+        }
         vm.panel = null
     }
-    PanelFrame("Auto removal", vm, height = 150.dp, onDone = ::stop) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
+    PanelFrame("Auto removal", vm, height = if (wasOn) 340.dp else 290.dp, onDone = ::stop) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             val p = progress
-            if (p != null && !wasOn) {
+            if (p != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${p.first}  ${(p.second * 100).roundToInt()}%", style = Type.Small.copy(color = Palette.Text), modifier = Modifier.weight(1f))
                     Text(
@@ -189,8 +212,44 @@ fun RemoveBgPanel(vm: EditorViewModel) {
                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF3A3A3A))) {
                     Box(Modifier.fillMaxWidth(p.second.coerceIn(0f, 1f)).height(3.dp).background(Palette.Accent))
                 }
+            } else {
+                RemoveBgMode(
+                    "Automático",
+                    "La app elige: primero personas y, si no encuentra a nadie, objetos",
+                    chosen = wasOn && current == "auto",
+                ) { start("auto") }
+                Spacer(Modifier.height(8.dp))
+                RemoveBgMode(
+                    "Persona",
+                    "Para personas reales, con bordes suaves; también en video",
+                    chosen = wasOn && current == "person",
+                ) { start("person") }
+                Spacer(Modifier.height(8.dp))
+                RemoveBgMode(
+                    "Anime y objetos",
+                    "Para dibujos y cosas; la primera vez descarga el modelo (178 MB)",
+                    chosen = wasOn && current == "object",
+                ) { start("object") }
+                if (wasOn) {
+                    Spacer(Modifier.height(8.dp))
+                    RemoveBgMode("Restaurar fondo", "Quita el recorte y vuelve el fondo original", chosen = false) { restore() }
+                }
             }
         }
+    }
+}
+
+/** One way to take the background off: a tappable row, ringed when it made the current cutout. */
+@Composable
+private fun RemoveBgMode(title: String, blurb: String, chosen: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2E2E2E))
+            .then(if (chosen) Modifier.border(2.dp, Palette.Accent, RoundedCornerShape(10.dp)) else Modifier)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Text(if (chosen) "$title · actual" else title, style = Type.BodyStrong.copy(color = Palette.Text))
+        Spacer(Modifier.height(2.dp))
+        Text(blurb, style = Type.Small.copy(color = Palette.TextSecondary))
     }
 }
 
