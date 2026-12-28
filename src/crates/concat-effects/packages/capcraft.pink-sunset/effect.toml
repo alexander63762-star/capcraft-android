@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.pink-sunset"
+name = "Atardecer rosa"
+version = 1
+kind = "effect"
+category = "Tone"
+order = 206
+intensity = "amount"
+description = "A pink sunset wash from the top."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
