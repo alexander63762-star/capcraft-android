@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.pastel-rainbow"
+name = "Arcoíris pastel"
+version = 1
+kind = "effect"
+category = "Dreamy"
+order = 202
+intensity = "amount"
+description = "A soft pastel rainbow arc over the picture."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
