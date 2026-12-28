@@ -1,0 +1,21 @@
+struct Params { amount: f32, speed: f32 }
+
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    let c = sample(uv);
+    if (params.amount < 0.5) { return c; }
+    let aspect = frame.size.x / max(frame.size.y, 1.0);
+    let p = vec2<f32>(uv.x * aspect, uv.y);
+    let t = frame.time * (0.2 + params.speed / 100.0 * 1.6);
+    let a = params.amount / 100.0;
+    var out = c.rgb;
+    for (var k: i32 = 0; k < 12; k++) {
+        let n = f32(k);
+        let r = hash(vec2<f32>(n, 1.0), 904.0);
+        let s = hash(vec2<f32>(n, 2.0), 906.0);
+        let x = fract(r + t * (0.05 + s * 0.05)) * aspect; let y = fract(s + sin(t + n) * 0.03);
+        let d = length(p - vec2<f32>(x, y));
+        let m = exp(-d * d / 0.0006);
+        out = out + vec3<f32>(0.85, 0.55, 0.2) * m * a * 0.8;
+    }
+    return vec4<f32>(out, c.a);
+}
