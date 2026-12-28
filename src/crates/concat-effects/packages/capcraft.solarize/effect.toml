@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.solarize"
+name = "Solarización"
+version = 1
+kind = "effect"
+category = "Color"
+order = 197
+intensity = "amount"
+description = "Bright tones flip into their negatives, like film exposed to light mid-development."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

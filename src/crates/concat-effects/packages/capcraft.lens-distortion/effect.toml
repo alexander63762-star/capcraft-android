@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.lens-distortion"
+name = "Distorsión de lente"
+version = 1
+kind = "effect"
+category = "Distort"
+order = 191
+intensity = "amount"
+description = "The frame breathes between barrel and pincushion, bending straight lines like cheap glass."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

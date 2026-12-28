@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.channel-swap"
+name = "Cambio de canales"
+version = 1
+kind = "effect"
+category = "Color"
+order = 183
+intensity = "amount"
+description = "The red, green and blue channels trade places, cycling through every combination."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

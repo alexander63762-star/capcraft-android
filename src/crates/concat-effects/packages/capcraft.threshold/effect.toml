@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.threshold"
+name = "Umbral"
+version = 1
+kind = "effect"
+category = "Black & White"
+order = 198
+intensity = "amount"
+description = "Pure black and white with a threshold that slowly breathes across the tones."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

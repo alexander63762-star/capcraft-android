@@ -66,7 +66,9 @@ private fun cornerAt(pts: List<Offset>, p: Offset, reach: Float): Int = pts.inde
  * finger, and dragging, pinching and twisting to move, scale and turn it. A title, sticker or
  * overlay also gets the reference's corner buttons: delete at the top left, edit (a title) at the
  * top right, duplicate at the bottom left, and a handle at the bottom right that turns and scales
- * it about its middle. One gesture is one undo step.
+ * it about its middle. One gesture is one undo step. A caption takes every other caption
+ * with it by the same displacement and to the same scale (see CaptionGroup.kt); its twist
+ * stays its own.
  */
 @Composable
 fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
@@ -143,6 +145,8 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
                         val reach0 = from.getDistance().coerceAtLeast(1f)
                         val angle0 = kotlin.math.atan2(from.y, from.x)
                         var turned = false
+                        // the other captions, as they sat before this handle moved their group
+                        var bases = emptyList<CaptionBase>()
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.first()
@@ -157,13 +161,29 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
                                 rotation = squared(framedBox.rotation + turn),
                             )
                             if (next.rotation != (live ?: framedBox).rotation && next.rotation % 90.0 == 0.0) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (!turned && vm.playing) vm.stop()
+                            if (!turned) {
+                                bases = captionBases(vm, framedBox.clipId)
+                                if (vm.playing) vm.stop()
+                            }
                             turned = true
                             live = next
                             push(next)
                             change.consume()
                         }
-                        if (turned) vm.endGesture()
+                        if (turned) {
+                            // a caption's group takes the same scale, in the same undo step;
+                            // the turn itself stays the selected caption's own
+                            live?.let { end ->
+                                pushCaptionGroup(
+                                    vm, bases,
+                                    end.offsetX - framedBox.offsetX, end.offsetY - framedBox.offsetY,
+                                    end.scale.takeIf { it != framedBox.scale },
+                                    if (framedBox.scale > 0) end.scale / framedBox.scale else 1.0,
+                                    "preview-transform",
+                                )
+                            }
+                            vm.endGesture()
+                        }
                         live = null
                         return@awaitEachGesture
                     }
@@ -196,6 +216,8 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
                     var raw = start
                     var moved = false
                     var twisted = false
+                    // the other captions, as they sat before this drag moved their group
+                    var bases = emptyList<CaptionBase>()
                     var total = Offset.Zero
                     while (true) {
                         val event = awaitPointerEvent()
@@ -207,6 +229,7 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
                         total += event.changes.first().positionChange()
                         if (!moved && (abs(total.x) > touchSlop || abs(total.y) > touchSlop || zoom != 1f || turn != 0f)) {
                             moved = true
+                            bases = captionBases(vm, box.clipId)
                             if (vm.selected != box.clipId) vm.select(box.clipId)
                             if (vm.playing) vm.stop()
                         }
@@ -253,6 +276,19 @@ fun PreviewOverlay(vm: EditorViewModel, modifier: Modifier) {
                         }
                         vm.pickColor = null
                     } else if (moved) {
+                        // a caption's group takes the same displacement and scale, in the
+                        // same undo step; the twist stays the selected caption's own
+                        val from = start
+                        val end = live
+                        if (from != null && end != null) {
+                            pushCaptionGroup(
+                                vm, bases,
+                                end.offsetX - from.offsetX, end.offsetY - from.offsetY,
+                                end.scale.takeIf { it != from.scale },
+                                if (from.scale > 0) end.scale / from.scale else 1.0,
+                                "preview-transform",
+                            )
+                        }
                         vm.endGesture()
                     } else {
                         // a tap: what is under the finger, or nothing

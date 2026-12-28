@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.lens-flare"
+name = "Destello de lente"
+version = 1
+kind = "effect"
+category = "Light"
+order = 179
+intensity = "amount"
+description = "A bright lens flare with a horizontal streak, halo ring and small ghost discs drifting across the frame."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
