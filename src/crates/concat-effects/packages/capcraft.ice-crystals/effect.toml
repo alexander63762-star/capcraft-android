@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.ice-crystals"
+name = "Cristales de hielo"
+version = 1
+kind = "effect"
+category = "Nature"
+order = 147
+intensity = "amount"
+description = "Frost crystals sparkle and grow at the edges."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 35
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

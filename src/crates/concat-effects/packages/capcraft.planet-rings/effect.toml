@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.planet-rings"
+name = "Anillos de planeta"
+version = 1
+kind = "effect"
+category = "Space"
+order = 133
+intensity = "amount"
+description = "A ringed planet glows in the corner of the picture."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 30
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

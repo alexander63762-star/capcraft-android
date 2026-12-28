@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.rain-on-glass"
+name = "Gotas en el cristal"
+version = 1
+kind = "effect"
+category = "Nature"
+order = 146
+intensity = "amount"
+description = "Rain droplets slide down an imaginary window."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 45
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

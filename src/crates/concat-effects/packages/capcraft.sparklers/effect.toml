@@ -1,0 +1,35 @@
+format = 2
+
+[effect]
+id = "capcraft.sparklers"
+name = "Fuegos de bengala"
+version = 1
+kind = "effect"
+category = "Sparkle"
+order = 143
+intensity = "amount"
+description = "Hand sparklers crackle with tiny golden sparks."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 60
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 55
+step = 1
+unit = "%"
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

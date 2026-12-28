@@ -1,0 +1,17 @@
+struct Params { amount: f32, speed: f32 }
+
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    let c = sample(uv);
+    if (params.amount < 0.5) { return c; }
+    let aspect = frame.size.x / max(frame.size.y, 1.0);
+    let p = vec2<f32>(uv.x * aspect, uv.y);
+    let t = frame.time * (0.2 + params.speed / 100.0 * 1.6);
+    let a = params.amount / 100.0;
+    let d = p - vec2<f32>(0.5 * aspect, 0.5);
+    let r = length(d);
+    let ang = atan2(d.y, d.x);
+    let swirl = 0.5 + 0.5 * sin(ang * 3.0 + r * 26.0 - t * 5.0);
+    let ring = exp(-abs(r - 0.3) / 0.09);
+    let tint = mix(vec3<f32>(0.45, 0.2, 1.0), vec3<f32>(0.3, 0.9, 1.0), swirl);
+    return vec4<f32>(c.rgb + tint * ring * (0.4 + swirl * 0.8) * a, c.a);
+}
