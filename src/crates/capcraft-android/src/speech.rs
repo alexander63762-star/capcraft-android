@@ -649,7 +649,10 @@ impl MobileSession {
         };
         self.place_many(RowKind::Text, first, last - first, make, then)
     }
+}
 
+#[uniffi::export]
+impl MobileSession {
     /// The captions remade one word at a time, neon-style: each word big,
     /// bold and in capitals on its own clip, its colour cycling pink,
     /// white and cyan, lit by the text-glow package and popping in as it
