@@ -122,6 +122,15 @@ private val IN = listOf(
     Anim("Pluma", "Motion") { b -> run("offsetY", 0.0 to b.y - 0.35, 1.0 to b.y) + run("offsetX", 0.0 to b.x - 0.1, 0.35 to b.x + 0.08, 0.7 to b.x - 0.04, 1.0 to b.x) + run("rotation", 0.0 to b.rotation - 18, 0.35 to b.rotation + 12, 0.7 to b.rotation - 6, 1.0 to b.rotation) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
     Anim("Parpadeo inicial", "Basic") { b -> run("opacity", 0.0 to 0.0, 0.15 to b.opacity, 0.3 to 0.0, 0.45 to b.opacity, 0.6 to 0.2, 1.0 to b.opacity) },
     Anim("Portazo", "Spin") { b -> run("rotation", 0.0 to b.rotation - 90, 0.6 to b.rotation + 14, 0.8 to b.rotation - 6, 1.0 to b.rotation) + run("offsetY", 0.0 to b.y - 0.5, 0.6 to b.y, 1.0 to b.y) },
+    Anim("Rebote suave", "Bounce") { b -> run("scale", 0.0 to b.scale * 0.5, 0.45 to b.scale * 1.08, 0.65 to b.scale * 0.96, 0.82 to b.scale * 1.02, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.3 to b.opacity) },
+    Anim("Caída con rebote", "Bounce") { b -> run("offsetY", 0.0 to b.y - 0.8, 0.55 to b.y + 0.05, 0.72 to b.y - 0.03, 0.86 to b.y + 0.01, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.25 to b.opacity) },
+    Anim("Giro completo", "Spin") { b -> run("rotation", 0.0 to b.rotation + 360, 1.0 to b.rotation) + run("offsetY", 0.0 to b.y + 0.2, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.4 to b.opacity) },
+    Anim("Voltereta", "Spin") { b -> run("rotation", 0.0 to b.rotation - 360, 1.0 to b.rotation) + run("offsetX", 0.0 to b.x - 0.4, 1.0 to b.x) + run("scale", 0.0 to b.scale * 0.5, 1.0 to b.scale) },
+    Anim("Zoom explosivo", "Basic") { b -> run("scale", 0.0 to 0.0, 0.35 to b.scale * 1.4, 0.6 to b.scale * 0.95, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.2 to b.opacity) },
+    Anim("Zoom suave", "Basic") { b -> run("scale", 0.0 to b.scale * 0.92, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 1.0 to b.opacity) },
+    Anim("Desliza diagonal", "Slide") { b -> run("offsetX", 0.0 to b.x + 0.6, 1.0 to b.x) + run("offsetY", 0.0 to b.y - 0.6, 1.0 to b.y) + run("opacity", 0.0 to 0.0, 0.5 to b.opacity) },
+    Anim("Fundido lento", "Basic") { b -> run("opacity", 0.0 to 0.0, 0.6 to b.opacity * 0.3, 1.0 to b.opacity) + run("scale", 0.0 to b.scale * 0.98, 1.0 to b.scale) },
+    Anim("Salto alegre", "Bounce") { b -> run("offsetY", 0.0 to b.y + 0.25, 0.45 to b.y - 0.08, 0.7 to b.y + 0.02, 1.0 to b.y) + run("scale", 0.0 to b.scale * 0.8, 0.45 to b.scale * 1.05, 1.0 to b.scale) + run("opacity", 0.0 to 0.0, 0.3 to b.opacity) },
 )
 
 private fun inNamed(name: String) = IN.first { it.name == name }
@@ -165,6 +174,15 @@ private val OUT = listOf(
     backwards("Salida pluma", inNamed("Pluma")),
     backwards("Parpadeo final", inNamed("Parpadeo inicial")),
     backwards("Salida portazo", inNamed("Portazo")),
+    backwards("Salida rebote suave", inNamed("Rebote suave")),
+    backwards("Despegue con rebote", inNamed("Caída con rebote")),
+    backwards("Giro de salida", inNamed("Giro completo")),
+    backwards("Voltereta de salida", inNamed("Voltereta")),
+    backwards("Explosión de salida", inNamed("Zoom explosivo")),
+    backwards("Desvanecer suave", inNamed("Zoom suave")),
+    backwards("Desliza diagonal fuera", inNamed("Desliza diagonal")),
+    backwards("Fundido lento final", inNamed("Fundido lento")),
+    backwards("Salto de salida", inNamed("Salto alegre")),
 )
 
 private val COMBO = listOf(
@@ -196,6 +214,13 @@ private val COMBO = listOf(
     Anim("Latido doble", "Basic") { b -> run("scale", 0.0 to b.scale, 0.12 to b.scale * 1.25, 0.24 to b.scale, 0.36 to b.scale * 1.18, 0.5 to b.scale, 1.0 to b.scale) },
     Anim("Péndulo loco", "Motion") { b -> run("rotation", 0.0 to b.rotation, 0.25 to b.rotation - 20, 0.5 to b.rotation, 0.75 to b.rotation + 20, 1.0 to b.rotation) },
     Anim("Neón titilante", "Basic") { b -> run("opacity", 0.0 to b.opacity, 0.1 to 0.25, 0.18 to b.opacity, 0.55 to b.opacity, 0.62 to 0.4, 0.7 to b.opacity, 1.0 to b.opacity) },
+    Anim("Temblor leve", "Shake") { b -> (0..12).map { i -> Triple("offsetX", i / 12.0, b.x + if (i == 0 || i == 12) 0.0 else if (i % 2 == 0) 0.008 else -0.008) } },
+    Anim("Sacudida", "Shake") { b -> (0..12).map { i -> Triple("offsetX", i / 12.0, b.x + if (i == 0 || i == 12) 0.0 else if (i % 2 == 0) 0.03 else -0.03) } + run("rotation", 0.0 to b.rotation, 0.25 to b.rotation - 4, 0.5 to b.rotation + 4, 0.75 to b.rotation - 4, 1.0 to b.rotation) },
+    Anim("Ola del mar", "Motion") { b -> run("offsetY", 0.0 to b.y, 0.2 to b.y - 0.04, 0.4 to b.y, 0.6 to b.y + 0.04, 0.8 to b.y, 1.0 to b.y) + run("rotation", 0.0 to b.rotation, 0.2 to b.rotation - 7, 0.4 to b.rotation, 0.6 to b.rotation + 7, 0.8 to b.rotation, 1.0 to b.rotation) },
+    Anim("Balanceo", "Motion") { b -> run("rotation", 0.0 to b.rotation - 6, 0.25 to b.rotation + 6, 0.5 to b.rotation - 6, 0.75 to b.rotation + 6, 1.0 to b.rotation) + run("offsetX", 0.0 to b.x - 0.015, 0.25 to b.x + 0.015, 0.5 to b.x - 0.015, 0.75 to b.x + 0.015, 1.0 to b.x) },
+    Anim("Pulso de luz", "Basic") { b -> run("scale", 0.0 to b.scale, 0.25 to b.scale * 1.06, 0.5 to b.scale, 0.75 to b.scale * 1.06, 1.0 to b.scale) + run("opacity", 0.0 to b.opacity, 0.25 to b.opacity * 0.75, 0.5 to b.opacity, 0.75 to b.opacity * 0.75, 1.0 to b.opacity) },
+    Anim("Estiramiento", "Motion") { b -> run("scale", 0.0 to b.scale, 0.25 to b.scale * 1.12, 0.5 to b.scale * 0.94, 0.75 to b.scale * 1.08, 1.0 to b.scale) + run("offsetY", 0.0 to b.y, 0.25 to b.y - 0.02, 0.5 to b.y + 0.01, 0.75 to b.y - 0.01, 1.0 to b.y) },
+    Anim("Vaivén", "Motion") { b -> run("offsetX", 0.0 to b.x, 0.25 to b.x - 0.035, 0.5 to b.x, 0.75 to b.x + 0.035, 1.0 to b.x) + run("rotation", 0.0 to b.rotation, 0.25 to b.rotation + 5, 0.5 to b.rotation, 0.75 to b.rotation - 5, 1.0 to b.rotation) },
 )
 
 /** A title's or sticker's loops: a motion that ends where it began, played round and round. */
