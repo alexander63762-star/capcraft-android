@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -16,6 +16,6 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let halo = d / 0.014;
         light += (exp(-halo * halo) * 0.6 + 1.0 - smoothstep(0.001, 0.005, d)) * blink;
     }
-    let glow = vec3<f32>(1.0, 0.9, 0.45) * light * params.amount / 100.0;
+    let glow = params.color.rgb * light * params.amount / 100.0;
     return vec4<f32>(c.rgb + glow, c.a);
 }

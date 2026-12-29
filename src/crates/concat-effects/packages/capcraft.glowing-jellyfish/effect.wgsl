@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -17,7 +17,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let d = (p - vec2<f32>(x, y)) / (0.04 + s * 0.04);
         let m = (1.0 - smoothstep(0.7, 1.0, length(vec2<f32>(d.x, d.y * 1.15)))) * step(d.y, 0.25) * 0.8 + exp(-abs(d.x - sin(d.y * 5.0 + t * 3.0 + n) * 0.25) * 5.0) * step(0.1, d.y) * step(d.y, 1.6) * 0.5;
         let fade = sin(clamp(y, 0.0, 1.0) * 3.14159);
-        out = mix(out, vec3<f32>(0.65, 0.75, 1.0), clamp(m, 0.0, 1.0) * fade * a * 0.9);
+        out = mix(out, params.color.rgb, clamp(m, 0.0, 1.0) * fade * a * 0.9);
     }
     return vec4<f32>(out, c.a);
 }

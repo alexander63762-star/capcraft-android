@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -16,7 +16,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let y = fract(s + t * (0.07 + r * 0.05));
         let d = (p - vec2<f32>(x, y)) / (0.012 + s * 0.012);
         let m = exp(-abs(d.x) * 3.0) * exp(-abs(d.y) * 3.0) + exp(-dot(d, d) * 4.0) * 0.7;
-        out = mix(out, vec3<f32>(1.0, 0.82, 0.3), clamp(m, 0.0, 1.0) * a * 0.9);
+        out = mix(out, params.color.rgb, clamp(m, 0.0, 1.0) * a * 0.9);
     }
     return vec4<f32>(out, c.a);
 }

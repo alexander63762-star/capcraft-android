@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 // Little hearts float up the picture, swaying, in pinks and reds laid over
 // it. The heart is the curve (x^2 + y^2 - 1)^3 = x^2 y^3, a fifth of a cell
@@ -21,6 +21,6 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let r = dot(q, q) - 1.0;
     let f = r * r * r - q.x * q.x * q.y * q.y * q.y;
     let m = 1.0 - smoothstep(-0.05, 0.05, f);
-    let colour = mix(vec3<f32>(1.0, 0.25, 0.45), vec3<f32>(0.95, 0.1, 0.2), hash(cell, 7.0));
+    let colour = mix(params.color.rgb, vec3<f32>(0.95, 0.1, 0.2), hash(cell, 7.0));
     return vec4<f32>(mix(c.rgb, colour, m * 0.9), max(c.a, m * 0.9));
 }

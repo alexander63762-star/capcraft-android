@@ -32,6 +32,14 @@ default = 50
 step = 1
 unit = "%"
 
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4282414079
+
 [wgsl]
 entry = "effect.wgsl"
 space = "display"

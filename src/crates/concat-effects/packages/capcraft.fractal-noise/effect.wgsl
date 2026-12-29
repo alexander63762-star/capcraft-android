@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn vnoise(q: vec2<f32>, seed: f32) -> f32 {
     let cell = floor(q);
@@ -27,7 +27,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         amp *= 0.5;
     }
     let cloud = clamp(n, 0.0, 1.0);
-    var tint = mix(vec3<f32>(0.05, 0.08, 0.35), vec3<f32>(0.55, 0.2, 0.85), smoothstep(0.25, 0.6, cloud));
+    var tint = mix(params.color.rgb, vec3<f32>(0.55, 0.2, 0.85), smoothstep(0.25, 0.6, cloud));
     tint = mix(tint, vec3<f32>(0.3, 0.95, 1.0), smoothstep(0.6, 0.92, cloud));
     let result = c.rgb * (0.72 + cloud * 0.55) + tint * cloud * 0.45;
     return vec4<f32>(mix(c.rgb, result, a), c.a);

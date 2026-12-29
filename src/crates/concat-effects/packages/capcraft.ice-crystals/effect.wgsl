@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -15,5 +15,5 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let crystal = arms * exp(-length(f) / 0.3) * step(0.45, seed);
     let edge = smoothstep(0.45, 0.05, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
     let glint = 0.7 + 0.3 * sin(t * 2.2 + seed * 14.0);
-    return vec4<f32>(c.rgb + vec3<f32>(0.8, 0.92, 1.0) * crystal * edge * glint * a * 0.8, c.a);
+    return vec4<f32>(c.rgb + params.color.rgb * crystal * edge * glint * a * 0.8, c.a);
 }
