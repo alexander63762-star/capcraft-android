@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.oscillate-sway"
+name = "Oscilar"
+version = 1
+kind = "effect"
+category = "Motion"
+order = 236
+intensity = "amount"
+description = "The picture drifts in a slow circular oscillation, like floating."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 2697527295
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

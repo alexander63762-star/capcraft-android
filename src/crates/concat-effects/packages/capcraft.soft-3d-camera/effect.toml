@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.soft-3d-camera"
+name = "Camara 3D suave"
+version = 1
+kind = "effect"
+category = "Motion"
+order = 242
+intensity = "amount"
+description = "A slow 3D-feeling camera zoom and pan with a gentle perspective tilt."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 3034382335
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.line-glitch"
+name = "Glitch de lineas"
+version = 1
+kind = "effect"
+category = "Stylize"
+order = 241
+intensity = "amount"
+description = "Horizontal black-and-white glitch lines slicing across the picture."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4042322175
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

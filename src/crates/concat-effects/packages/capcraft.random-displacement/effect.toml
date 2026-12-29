@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.random-displacement"
+name = "Desplazamiento aleatorio"
+version = 1
+kind = "effect"
+category = "Motion"
+order = 235
+intensity = "amount"
+description = "A soft random wiggle that makes a still picture feel alive, Alight-style."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 2363293695
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

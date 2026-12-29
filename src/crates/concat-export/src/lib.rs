@@ -1808,6 +1808,10 @@ fn render_picture(
 
     // How many devices have died under this export so far; see `recovered`.
     let mut losses = 0;
+    // Which rung of the encoder ladder this pass is on: 0 as asked, 1 the
+    // software encoder, 2 the software encoder light (720p, ultrafast).
+    // See `again_in_software`.
+    let mut attempt = 0u8;
     // A clip whose speed changes, or runs backwards, cannot be followed by a
     // paced decoder: each of its frames is sought by its own source time,
     // through a pool that keeps the reader rolling where it can.
@@ -1824,19 +1828,23 @@ fn render_picture(
         } else {
             "rendering"
         };
-        let mut encoder = if hdr {
-            Encoder::create_hdr(
-                destination,
-                request.width,
-                request.height,
-                rate,
-                &options,
-                signal,
-            )
+        // The light rung encodes at most 720 on the short side and in
+        // SDR: a phone whose software encoder stalls at the full size
+        // still finishes, a little smaller, instead of failing.
+        let light = attempt >= 2;
+        let (enc_width, enc_height) = if light {
+            light_dims(request.width, request.height)
         } else {
-            Encoder::create(destination, request.width, request.height, rate, &options)
+            (request.width, request.height)
+        };
+        let hdr_pass = hdr && !light;
+        compositor.deliver_hdr(hdr_pass);
+        let mut encoder = if hdr_pass {
+            Encoder::create_hdr(destination, enc_width, enc_height, rate, &options, signal)
+        } else {
+            Encoder::create(destination, enc_width, enc_height, rate, &options)
         }
-        .map_err(|error| failed_encoding(&error, &options))?;
+        .map_err(|error| failed_encoding(&error, &options, attempt))?;
         log::info!(
             "export: encoding with {} ({})",
             encoder.encoder_name(),
@@ -2024,11 +2032,18 @@ fn render_picture(
                     &transitions,
                 );
             }
-            if let Err(error) = encoder.write_frame(&composed) {
+            let to_encode;
+            let composed_ref = if light {
+                to_encode = downscale(&composed, enc_width, enc_height);
+                &to_encode
+            } else {
+                &composed
+            };
+            if let Err(error) = encoder.write_frame(composed_ref) {
                 // The stopped encoder is closed before the file is opened
                 // again, so the chip has its session back.
                 drop(encoder);
-                again_in_software(&error, &mut options, index, total_frames)?;
+                again_in_software(&error, &mut options, &mut attempt, index, total_frames)?;
                 reporter.emit(0, total_frames, RENDERING_IN_SOFTWARE);
                 continue 'pass;
             }
@@ -2048,7 +2063,7 @@ fn render_picture(
             Ok(()) => return Ok(()),
             Err(error) => {
                 drop(encoder);
-                again_in_software(&error, &mut options, total_frames, total_frames)?;
+                again_in_software(&error, &mut options, &mut attempt, total_frames, total_frames)?;
                 reporter.emit(0, total_frames, RENDERING_IN_SOFTWARE);
             }
         }
@@ -2072,23 +2087,78 @@ pub const RENDERING_IN_SOFTWARE: &str = "rendering in software";
 fn again_in_software(
     error: &concat_media::Error,
     options: &mut EncodeOptions,
+    attempt: &mut u8,
     frame: i64,
     total: i64,
 ) -> Result<(), String> {
-    if options.software_only || !error.stalled() {
-        return Err(failed_encoding(error, options));
+    if !error.stalled() || *attempt >= 2 {
+        return Err(failed_encoding(error, options, *attempt));
+    }
+    *attempt += 1;
+    options.software_only = true;
+    if *attempt >= 2 {
+        // The light rung: the fastest preset, a gentler quality target
+        // and a capped bitrate, at 720p (see the pass loop). A phone
+        // that stalls twice at the full size usually finishes here.
+        options.preset = "ultrafast".to_owned();
+        options.crf = options.crf.saturating_add(6).min(40);
+        if options.bitrate_kbps > 6_000 {
+            options.bitrate_kbps = 6_000;
+        }
+        options.ten_bit = false;
     }
     log::warn!(
-        "export: {error}, {frame} frames of {total} in; starting again on the software encoder"
+        "export: {error}, {frame} frames of {total} in; starting again, attempt {attempt} of 2"
     );
-    options.software_only = true;
     Ok(())
+}
+
+/// The light rung's size: the short side capped at 720, both sides even
+/// (encoders ask), never larger than asked and never under 2.
+fn light_dims(width: u32, height: u32) -> (u32, u32) {
+    let short = width.min(height);
+    if short <= 720 {
+        return (width, height);
+    }
+    let scale = 720.0 / f64::from(short);
+    let even = |side: u32| {
+        let scaled = (f64::from(side) * scale).round() as u32;
+        (scaled - scaled % 2).max(2)
+    };
+    (even(width), even(height))
+}
+
+/// `frame` shrunk to `width`x`height` by nearest neighbour: enough for
+/// the light rung, whose whole point is finishing on a struggling
+/// phone. Eight-bit frames only; the light rung never asks for HDR.
+fn downscale(frame: &Frame, width: u32, height: u32) -> Frame {
+    if frame.width() == width && frame.height() == height {
+        return frame.clone();
+    }
+    let mut pixels = vec![0u8; Frame::byte_len(width, height)];
+    let (sw, sh) = (frame.width().max(1), frame.height().max(1));
+    for y in 0..height {
+        let sy = (u64::from(y) * u64::from(sh) / u64::from(height.max(1))) as u32;
+        for x in 0..width {
+            let sx = (u64::from(x) * u64::from(sw) / u64::from(width.max(1))) as u32;
+            let from = ((sy * sw + sx) * 4) as usize;
+            let to = ((y * width + x) * 4) as usize;
+            pixels[to..to + 4].copy_from_slice(&frame.pixels()[from..from + 4]);
+        }
+    }
+    Frame::from_rgba(width, height, pixels).unwrap_or_else(|| Frame::black(width, height))
 }
 
 /// What an export says when its encoder failed with `error`: the reason,
 /// and on the CPU's encoder, that this was the second try.
-fn failed_encoding(error: &concat_media::Error, options: &EncodeOptions) -> String {
-    if options.software_only {
+fn failed_encoding(error: &concat_media::Error, options: &EncodeOptions, attempt: u8) -> String {
+    if attempt >= 2 {
+        format!(
+            "La exportacion no pudo terminar: el telefono dejo de procesar el video \
+             incluso en modo ligero (720p). Carga el telefono, cierra otras apps e \
+             intentalo de nuevo. Detalle: {error}"
+        )
+    } else if options.software_only {
         format!(
             "the hardware encoder stopped taking frames part way through, and the slower \
              software encoder the export went on with failed too: {error}"
@@ -3941,24 +4011,29 @@ mod tests {
             hardware,
         };
         let mut options = EncodeOptions::default();
-        again_in_software(&stall(true), &mut options, 120, 480)
+        let mut attempt = 0u8;
+        again_in_software(&stall(true), &mut options, &mut attempt, 120, 480)
             .expect("the first stall on hardware goes again");
         assert!(options.software_only, "and goes again on the CPU");
+        assert_eq!(attempt, 1);
 
-        // Once: a stall on the CPU, or anything else, then fails.
-        let error = again_in_software(&stall(false), &mut options, 30, 480)
-            .expect_err("the CPU stalling too ends the export");
-        assert!(error.contains("software encoder"), "{error}");
+        // A second stall goes again light: ultrafast, gentler quality.
+        again_in_software(&stall(false), &mut options, &mut attempt, 30, 480)
+            .expect("the CPU stalling too goes again light");
+        assert_eq!(attempt, 2);
+        assert_eq!(options.preset, "ultrafast");
+
+        // A third stall ends it, in words that say what to do.
+        let error = again_in_software(&stall(true), &mut options, &mut attempt, 30, 480)
+            .expect_err("never a fourth pass, whatever the encoder says");
+        assert!(error.contains("modo ligero"), "{error}");
         assert!(error.contains("took no frame for 10 seconds"), "{error}");
-        assert!(options.software_only);
-        let error = again_in_software(&stall(true), &mut options, 30, 480)
-            .expect_err("never a third pass, whatever the encoder says");
-        assert!(error.contains("failed too"), "{error}");
 
         // A stall on Android's software component first - the chip
-        // refused to open - also goes again once, in a fresh session.
+        // refused to open - also goes again, in a fresh session.
         let mut cpu_first = EncodeOptions::default();
-        again_in_software(&stall(false), &mut cpu_first, 30, 480)
+        let mut cpu_attempt = 0u8;
+        again_in_software(&stall(false), &mut cpu_first, &mut cpu_attempt, 30, 480)
             .expect("a first stall on the software component goes again");
         assert!(cpu_first.software_only);
         let refused = concat_media::Error::Ffi {
@@ -3967,7 +4042,8 @@ mod tests {
             detail: "No space left on device".to_owned(),
         };
         let mut options = EncodeOptions::default();
-        assert!(again_in_software(&refused, &mut options, 30, 480).is_err());
+        let mut refused_attempt = 0u8;
+        assert!(again_in_software(&refused, &mut options, &mut refused_attempt, 30, 480).is_err());
         assert!(!options.software_only);
     }
 

@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.red-moon-reflection"
+name = "Reflejo luna roja"
+version = 1
+kind = "effect"
+category = "Distort"
+order = 231
+intensity = "amount"
+description = "The lower half mirrors the picture in wavy water under a red moon glow."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4281154815
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

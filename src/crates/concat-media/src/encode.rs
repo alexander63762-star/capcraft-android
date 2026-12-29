@@ -1788,11 +1788,11 @@ impl Encoder {
 /// How long an encoder may keep answering "try again" to one frame, its
 /// finished packets read out between asks, before the export calls it
 /// stuck. A phone's MediaCodec encoder frees an input buffer within a few
-/// milliseconds of its output being read; twenty seconds with no packet
+/// milliseconds of its output being read; forty-five seconds with no packet
 /// coming out at all is a stall. Packets coming out renew the patience
 /// (see [`patiently`]): a hot phone on a low battery encodes slowly, and
 /// slow is not stuck.
-const ENCODER_PATIENCE: std::time::Duration = std::time::Duration::from_secs(20);
+const ENCODER_PATIENCE: std::time::Duration = std::time::Duration::from_secs(45);
 /// The pause between two asks, so a busy hardware encoder is waited for
 /// rather than spun on.
 const ENCODER_WAIT: std::time::Duration = std::time::Duration::from_millis(2);

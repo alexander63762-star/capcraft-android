@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.pendulum-swing"
+name = "Balancear"
+version = 1
+kind = "effect"
+category = "Motion"
+order = 237
+intensity = "amount"
+description = "A gentle pendulum rocking of the whole picture, a degree or two each way."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4291988735
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"

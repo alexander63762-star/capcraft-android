@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.manga-polaroid"
+name = "Polaroid manga"
+version = 1
+kind = "effect"
+category = "Stylize"
+order = 238
+intensity = "amount"
+description = "Black-and-white manga picture inside a white polaroid frame with tape."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4294634495
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
