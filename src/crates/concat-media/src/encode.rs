@@ -1744,9 +1744,13 @@ impl Encoder {
         )))
     }
 
-    /// Writes every packet the encoder has ready.
-    fn drain(&mut self) -> Result<()> {
-        self.read_out().map(|_| ())
+    /// Writes every packet the encoder has ready, and says how many
+    /// came out: progress [`patiently`] renews its patience on.
+    fn drain(&mut self) -> Result<usize> {
+        Ok(match self.read_out()? {
+            Drained::Again { packets } => packets,
+            Drained::Ended => 0,
+        })
     }
 
     /// Writes every packet the encoder has ready, and says whether that was
@@ -1784,8 +1788,11 @@ impl Encoder {
 /// How long an encoder may keep answering "try again" to one frame, its
 /// finished packets read out between asks, before the export calls it
 /// stuck. A phone's MediaCodec encoder frees an input buffer within a few
-/// milliseconds of its output being read; ten seconds is a stall.
-const ENCODER_PATIENCE: std::time::Duration = std::time::Duration::from_secs(10);
+/// milliseconds of its output being read; twenty seconds with no packet
+/// coming out at all is a stall. Packets coming out renew the patience
+/// (see [`patiently`]): a hot phone on a low battery encodes slowly, and
+/// slow is not stuck.
+const ENCODER_PATIENCE: std::time::Duration = std::time::Duration::from_secs(20);
 /// The pause between two asks, so a busy hardware encoder is waited for
 /// rather than spun on.
 const ENCODER_WAIT: std::time::Duration = std::time::Duration::from_millis(2);
@@ -1801,23 +1808,30 @@ enum Refused<E> {
 
 /// `send` until it is taken: on an error `again` calls a "try again",
 /// `drain` reads out what the encoder has finished and `send` is asked
-/// once more, for up to `patience`. Any other error ends it at once. A
-/// failure to drain is the outer error; the send's own outcome the inner.
+/// once more. The patience runs from the last packet `drain` brought
+/// out, so an encoder still handing frames back is waited on however
+/// slowly it works; one that hands back nothing for `patience` is
+/// stuck. Any other error ends it at once. A failure to drain is the
+/// outer error; the send's own outcome the inner.
 fn patiently<S, E>(
     state: &mut S,
     mut send: impl FnMut(&mut S) -> std::result::Result<(), E>,
     again: impl Fn(&E) -> bool,
-    mut drain: impl FnMut(&mut S) -> Result<()>,
+    mut drain: impl FnMut(&mut S) -> Result<usize>,
     patience: std::time::Duration,
 ) -> Result<std::result::Result<(), Refused<E>>> {
-    let started = std::time::Instant::now();
+    let mut last_packet = std::time::Instant::now();
     loop {
         match send(state) {
             Ok(()) => return Ok(Ok(())),
             Err(error) if !again(&error) => return Ok(Err(Refused::Error(error))),
-            Err(_) if started.elapsed() >= patience => return Ok(Err(Refused::Stalled)),
+            Err(_) if last_packet.elapsed() >= patience => {
+                return Ok(Err(Refused::Stalled));
+            }
             Err(_) => {
-                drain(state)?;
+                if drain(state)? > 0 {
+                    last_packet = std::time::Instant::now();
+                }
                 std::thread::sleep(ENCODER_WAIT);
             }
         }
@@ -1915,7 +1929,7 @@ impl FrameSink for Encoder {
 
         self.send(Some(&converted))?;
         self.written += 1;
-        self.drain()
+        self.drain().map(|_| ())
     }
 
     fn finish(&mut self) -> Result<()> {
@@ -2066,7 +2080,7 @@ mod tests {
             again,
             |fake| {
                 fake.drains += 1;
-                Ok(())
+                Ok(0)
             },
             patience,
         )
@@ -2084,7 +2098,7 @@ mod tests {
             again,
             |fake| {
                 fake.drains += 1;
-                Ok(())
+                Ok(0)
             },
             patience,
         )
@@ -2097,11 +2111,36 @@ mod tests {
             &mut stuck,
             |_| Err("again"),
             again,
-            |_| Ok(()),
+            |_| Ok(0),
             std::time::Duration::ZERO,
         )
         .unwrap();
         assert_eq!(sent, Err(Refused::Stalled));
+
+        // Slow is not stuck: packets coming out renew the patience, so
+        // a frame refused far longer than the patience in total is
+        // still taken while the encoder hands frames back.
+        let mut slow = Fake {
+            refusals: 60,
+            ..Fake::default()
+        };
+        let sent = patiently(
+            &mut slow,
+            |fake| {
+                fake.sends += 1;
+                if fake.refusals > 0 {
+                    fake.refusals -= 1;
+                    Err("again")
+                } else {
+                    Ok(())
+                }
+            },
+            again,
+            |_| Ok(1),
+            std::time::Duration::from_millis(30),
+        )
+        .unwrap();
+        assert_eq!(sent, Ok(()));
     }
 
     /// After the end of the stream, an encoder that says "try again" with
