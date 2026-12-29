@@ -124,4 +124,12 @@ impl Error {
     pub fn stalled_on_hardware(&self) -> bool {
         matches!(self, Error::Stalled { hardware: true, .. })
     }
+
+    /// Whether an encoder stopped taking frames at all, on the chip or
+    /// on Android's own software component - which is where an export
+    /// lands when the chip refuses to open, and which can stall the
+    /// same way. A fresh session is worth one more go either way.
+    pub fn stalled(&self) -> bool {
+        matches!(self, Error::Stalled { .. })
+    }
 }
