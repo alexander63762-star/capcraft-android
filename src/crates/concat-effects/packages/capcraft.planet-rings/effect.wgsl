@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -15,7 +15,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let ring_r = length(vec2<f32>(ring_q.x, ring_q.y * 3.4));
     let ring = exp(-abs(ring_r - 0.19) / 0.016) + exp(-abs(ring_r - 0.24) / 0.01) * 0.6;
     let front = step(0.0, ring_q.y);
-    var out = mix(c.rgb, vec3<f32>(0.55, 0.4, 0.95) * shade, planet * a);
+    var out = mix(c.rgb, params.color.rgb * shade, planet * a);
     out += vec3<f32>(0.95, 0.8, 0.55) * ring * (0.35 + front * 0.65) * a * 0.8;
     return vec4<f32>(out, c.a);
 }

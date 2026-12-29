@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -14,6 +14,6 @@ let d = length(p - vec2<f32>(0.5 * aspect, 0.5));
         let off = abs(d - q * 0.8);
         light += exp(-off / 0.006) * (1.0 - q);
     }
-    let tint = mix(vec3<f32>(1.0, 0.45, 0.75), vec3<f32>(0.35, 0.75, 1.0), uv.y);
+    let tint = mix(params.color.rgb, vec3<f32>(0.35, 0.75, 1.0), uv.y);
     return vec4<f32>(c.rgb + tint * light * a, c.a);
 }

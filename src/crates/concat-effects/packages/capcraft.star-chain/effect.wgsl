@@ -1,4 +1,4 @@
-struct Params { amount: f32, size: f32 }
+struct Params { amount: f32, size: f32, color: vec4<f32> }
 
 fn star_at(cell: vec2<f32>) -> vec2<f32> {
     let a = hash(cell, 11.0);
@@ -36,6 +36,6 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
             }
         }
     }
-    let light = vec3<f32>(0.4, 0.95, 1.0) * dots + vec3<f32>(0.7, 0.8, 0.85) * links * 0.45;
+    let light = params.color.rgb * dots + vec3<f32>(0.7, 0.8, 0.85) * links * 0.45;
     return vec4<f32>(c.rgb + light * params.amount / 100.0, c.a);
 }

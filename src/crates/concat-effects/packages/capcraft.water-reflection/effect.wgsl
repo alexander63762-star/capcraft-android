@@ -1,4 +1,4 @@
-struct Params { amount: f32, level: f32, waves: f32 }
+struct Params { amount: f32, level: f32, waves: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -13,6 +13,6 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let dy = sin(uv.x * 25.0 + depth * 60.0 - phase * 1.3) * 0.008 * w;
     let at = clamp(vec2<f32>(uv.x + dx, level - depth + dy), vec2<f32>(0.0), vec2<f32>(1.0));
     let mirrored = sample(at);
-    let water = mirrored.rgb * vec3<f32>(0.7, 0.82, 0.95);
+    let water = mirrored.rgb * params.color.rgb;
     return vec4<f32>(mix(c.rgb, water, params.amount / 100.0), c.a);
 }

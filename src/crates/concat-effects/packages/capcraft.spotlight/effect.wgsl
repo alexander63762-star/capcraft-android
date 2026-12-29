@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 // A spotlight sweeps the picture in a slow figure of eight, the rest falling
 // into shadow by the amount, a warm rim round the pool of light.
@@ -13,5 +13,5 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let k = params.amount / 100.0;
     let shade = mix(1.0 - 0.85 * k, 1.0 + 0.15 * k, pool);
     let rim = exp(-pow((d - radius * 0.85) / 0.03, 2.0)) * 0.15 * k;
-    return vec4<f32>(c.rgb * shade + vec3<f32>(1.0, 0.85, 0.6) * rim, c.a);
+    return vec4<f32>(c.rgb * shade + params.color.rgb * rim, c.a);
 }

@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -12,6 +12,6 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let ang = atan2(d.y, d.x);
     let swirl = 0.5 + 0.5 * sin(ang * 3.0 + r * 26.0 - t * 5.0);
     let ring = exp(-abs(r - 0.3) / 0.09);
-    let tint = mix(vec3<f32>(0.45, 0.2, 1.0), vec3<f32>(0.3, 0.9, 1.0), swirl);
+    let tint = mix(params.color.rgb, vec3<f32>(0.3, 0.9, 1.0), swirl);
     return vec4<f32>(c.rgb + tint * ring * (0.4 + swirl * 0.8) * a, c.a);
 }

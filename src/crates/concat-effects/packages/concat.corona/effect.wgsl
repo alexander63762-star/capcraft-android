@@ -10,7 +10,7 @@
 
 // The two things a package declares: its knobs, in the manifest's order,
 // and `fn effect`. Everything else is the host's.
-struct Params { threshold: f32, radius: f32, amount: f32, cool: f32 }
+struct Params { threshold: f32, radius: f32, amount: f32, cool: f32, color: vec4<f32> }
 
 /// A tap's Gaussian weight at a pixel distance under a sigma in pixels.
 fn spike(d: f32, s: f32) -> f32 {
@@ -59,7 +59,7 @@ fn bloom(uv: vec2<f32>) -> vec4<f32> {
 /// The corona's colour at a coolness: zero a plain white spill, one the
 /// icy blue of a lamp seen through a cold window.
 fn corona_colour(k: f32) -> vec3<f32> {
-    return mix(vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.55, 0.78, 1.0), clamp(k / 100.0, 0.0, 1.0));
+    return mix(vec3<f32>(1.0, 1.0, 1.0), params.color.rgb, clamp(k / 100.0, 0.0, 1.0));
 }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {

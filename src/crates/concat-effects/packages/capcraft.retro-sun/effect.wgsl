@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -11,7 +11,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let d = p - centre;
     let disc = 1.0 - smoothstep(0.24, 0.255, length(d));
     let stripes = step(0.35, fract(d.y * 16.0 + t * 0.25)) + step(d.y, 0.0);
-    let tint = mix(vec3<f32>(1.0, 0.35, 0.55), vec3<f32>(1.0, 0.8, 0.3), clamp(0.5 - d.y * 1.8, 0.0, 1.0));
+    let tint = mix(params.color.rgb, vec3<f32>(1.0, 0.8, 0.3), clamp(0.5 - d.y * 1.8, 0.0, 1.0));
     let halo = exp(-length(d) / 0.4) * 0.3;
     return vec4<f32>(mix(c.rgb, tint, disc * clamp(stripes, 0.0, 1.0) * a * 0.9) + tint * halo * a, c.a);
 }
