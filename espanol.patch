@@ -825,9 +825,9 @@ index 9cb409a..404b658 100644
 @@ -1,5 +1,5 @@
  <?xml version="1.0" encoding="utf-8"?>
  <resources>
-     <string name="app_name">Nube Studio</string>
--    <string name="share_label">Edit in Nube Studio</string>
-+    <string name="share_label">Editar en Nube Studio</string>
+     <string name="app_name">CapCraft</string>
+-    <string name="share_label">Edit in CapCraft</string>
++    <string name="share_label">Editar en CapCraft</string>
  </resources>
 diff --git a/src/crates/capcraft-android/android/app/src/main/resources/i18n/es.txt b/src/crates/capcraft-android/android/app/src/main/resources/i18n/es.txt
 new file mode 100644
@@ -848,7 +848,7 @@ index 0000000..794d0e8
 +Collage|Collage
 +Close|Cerrar
 +Albums|Álbumes
-+Nube Studio can see only the photos and videos you chose|Nube Studio solo puede ver las fotos y videos que elegiste
++CapCraft can see only the photos and videos you chose|CapCraft solo puede ver las fotos y videos que elegiste
 +Manage|Administrar
 +No videos|No hay videos
 +No photos|No hay fotos
@@ -1545,7 +1545,7 @@ index 0000000..794d0e8
 +Saved to Pictures|Guardado en Imágenes
 +Saved to your device|Guardado en tu dispositivo
 +Export failed|Falló la exportación
-+You can leave Nube Studio while the video saves|Puedes salir de Nube Studio mientras se guarda el video
++You can leave CapCraft while the video saves|Puedes salir de CapCraft mientras se guarda el video
 +Share|Compartir
 +Open|Abrir
 +Try again|Reintentar
@@ -1593,7 +1593,7 @@ index 0000000..794d0e8
 +Settings|Ajustes
 +Clear cache|Borrar caché
 +Licences|Licencias
-+About Nube Studio|Acerca de Nube Studio
++About CapCraft|Acerca de CapCraft
 +Version|Versión
 +Version {}|Versión {}
 +Clear the cache? Previews and waveforms are made again when needed; projects are kept.|¿Borrar la caché? Las vistas previas y ondas se vuelven a crear; los proyectos se conservan.
@@ -1983,7 +1983,7 @@ index 0000000..794d0e8
 +Comic Ink|Tinta de cómic
 +Comics|Cómics
 +Steps|Pasos
-+Edit in Nube Studio|Editar en Nube Studio
++Edit in CapCraft|Editar en CapCraft
 +Red hue|Tono (rojo)
 +Red saturation|Saturación (rojo)
 +Red lightness|Luminosidad (rojo)

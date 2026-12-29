@@ -1,0 +1,43 @@
+format = 2
+
+[effect]
+id = "capcraft.sun-between-clouds"
+name = "Sol entre nubes"
+version = 1
+kind = "effect"
+category = "Nature"
+order = 243
+intensity = "amount"
+description = "A bright sun with soft rays peeking between white clouds drifting slowly across a warm sky-blue sky."
+
+[[param]]
+key = "amount"
+label = "Amount"
+type = "int"
+min = 0
+max = 100
+default = 65
+step = 1
+unit = "%"
+
+[[param]]
+key = "speed"
+label = "Speed"
+type = "int"
+min = 0
+max = 100
+default = 50
+step = 1
+unit = "%"
+
+[[param]]
+key = "color"
+label = "Color"
+type = "color"
+min = 0
+max = 4294967295
+default = 4292169727
+
+[wgsl]
+entry = "effect.wgsl"
+space = "display"
