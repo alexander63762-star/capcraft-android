@@ -337,7 +337,7 @@ private fun ColumnScope.PackagesContent(vm: EditorViewModel, kind: String, targe
             } else {
                 val p = shown[i - none]
                 // a chosen effect with settings of its own offers Adjust on its tile
-                val adjustable = kind == "effect" && onClip && current == p.id && adjustable(p).isNotEmpty()
+                val adjustable = kind == "effect" && onClip && current == p.id && (adjustable(p).isNotEmpty() || colorKnobs(p).isNotEmpty())
                 GridTile(
                     p.name,
                     current == p.id,
@@ -443,6 +443,32 @@ private fun BoxScope.KeptMark() {
 /** The settings of [p] a slider can set: numbers with a range, not colours. */
 internal fun adjustable(p: PackageInfo) = p.params.filter { it.max > it.min && it.max < 1e6 }.take(4)
 
+/** The colour settings of [p]: packed RGBA numbers, picked from swatches, not sliders. */
+internal fun colorKnobs(p: PackageInfo) = p.params.filter { it.max >= 1e6 }
+
+/** A `#rrggbb` colour as a package's colour knob holds it: red, green, blue and alpha in one number. */
+internal fun packedKnobColour(hex: String): Double =
+    runCatching { ((android.graphics.Color.parseColor(hex).toLong() and 0xFFFFFF) shl 8 or 0xFF).toDouble() }.getOrDefault(255.0)
+
+/** A package's colour knob back as `#rrggbb`. */
+internal fun hexKnobColour(packed: Double): String = "#%06x".format((packed.toLong() shr 8) and 0xFFFFFF)
+
+/** One colour setting of an effect: its label over a row of swatches and a mixer. */
+@Composable
+internal fun ColorKnobRow(vm: EditorViewModel, clipId: String, p: PackageInfo, knob: io.github.artcraftandroid.capcraft.core.ParamInfo, params: JSONObject) {
+    var held by remember(knob.key) { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Text(knob.label, style = Type.Small)
+        SwatchRow(held ?: hexKnobColour(params.optDouble(knob.key, knob.default)), vm = vm) { c ->
+            if (c != null) {
+                held = c
+                setKnob(vm, clipId, p.id, knob.key, packedKnobColour(c), "effect-${knob.key}")
+                vm.endGesture()
+            }
+        }
+    }
+}
+
 /** Sets knob [key] of the [pkg] link on [clipId]'s chain to [value]; on a caption, on every caption's. */
 internal fun setKnob(vm: EditorViewModel, clipId: String, pkg: String, key: String, value: Double, gesture: String) {
     val targets = if (clipId in vm.captions) {
@@ -480,6 +506,11 @@ private fun ColumnScope.EffectAdjust(vm: EditorViewModel, clipId: String, p: Pac
         Text(p.name, style = Type.BodyStrong)
     }
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        colorKnobs(p).forEach { knob ->
+            androidx.compose.runtime.key(knob.key) {
+                ColorKnobRow(vm, clipId, p, knob, params)
+            }
+        }
         adjustable(p).forEach { knob ->
             androidx.compose.runtime.key(knob.key) {
                 // held while the finger is down, so the knob does not wait on the engine

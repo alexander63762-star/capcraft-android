@@ -79,6 +79,7 @@ fun LayerAdjustPanel(vm: EditorViewModel) {
     val clip = vm.selectedClip?.takeIf { it.kind == "layer" } ?: run { vm.panel = null; return }
     val p = rememberPackages("effect").firstOrNull { it.id == clip.effectId } ?: run { vm.panel = null; return }
     val knobs = adjustable(p)
+    val colors = colorKnobs(p)
     val params = remember(clip.json) {
         val chain = vm.clipJson(clip.id)?.optJSONArray("videoEffects")
         (0 until (chain?.length() ?: 0)).map { chain!!.getJSONObject(it) }
@@ -87,13 +88,14 @@ fun LayerAdjustPanel(vm: EditorViewModel) {
 
     fun reset() {
         knobs.forEach { setKnob(vm, clip.id, p.id, it.key, it.default, "effect-reset") }
+        colors.forEach { setKnob(vm, clip.id, p.id, it.key, it.default, "effect-reset") }
         vm.endGesture()
     }
 
     PanelFrame(
         "Adjust",
         vm,
-        height = (104 + 52 * knobs.size.coerceIn(1, 4)).dp,
+        height = (104 + 52 * knobs.size.coerceIn(1, 4) + 76 * colors.size).dp,
         left = {
             Row(Modifier.clickable(onClick = ::reset).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Glyph(LucideIcons.RotateCcw, Palette.DockText, size = 18.dp)
@@ -106,8 +108,13 @@ fun LayerAdjustPanel(vm: EditorViewModel) {
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
-            if (knobs.isEmpty()) {
+            if (knobs.isEmpty() && colors.isEmpty()) {
                 Text("This effect has nothing to set", style = Type.Small, modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
+            colors.forEach { knob ->
+                key(knob.key) {
+                    ColorKnobRow(vm, clip.id, p, knob, params)
+                }
             }
             knobs.forEach { knob ->
                 key(knob.key) {
