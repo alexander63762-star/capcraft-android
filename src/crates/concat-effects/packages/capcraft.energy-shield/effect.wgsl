@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -12,6 +12,6 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let shell = exp(-abs(r - 0.36 - sin(t * 3.0) * 0.012) / 0.02);
     let hex = 0.5 + 0.5 * sin(p.x * 34.0 + sin(p.y * 30.0) * 2.0);
     let fill = smoothstep(0.38, 0.1, r) * hex * 0.18;
-    let tint = vec3<f32>(0.3, 0.85, 1.0);
+    let tint = params.color.rgb;
     return vec4<f32>(c.rgb + tint * (shell * 0.9 + fill) * a, c.a);
 }

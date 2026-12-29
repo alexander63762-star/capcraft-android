@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -16,5 +16,5 @@ let cols = 36.0;
     let cell = vec2<f32>(col, floor(uv.y * 42.0) + floor(frame.time * 8.0));
     let glyph = step(0.45, hash(cell, 293.0));
     let gate = step(0.35, seed);
-    return vec4<f32>(c.rgb + vec3<f32>(0.15, 1.0, 0.35) * trail * glyph * gate * a * 0.8, c.a);
+    return vec4<f32>(c.rgb + params.color.rgb * trail * glyph * gate * a * 0.8, c.a);
 }

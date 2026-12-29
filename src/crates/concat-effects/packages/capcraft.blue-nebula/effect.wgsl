@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -7,7 +7,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let p = vec2<f32>(uv.x * aspect, uv.y);
     let t = frame.time * (0.2 + params.speed / 100.0 * 1.6);
     let a = params.amount / 100.0;
-    var out = mix(c.rgb, vec3<f32>(0.45, 0.65, 1.0), (1.0 - uv.y) * a * 0.22);
+    var out = mix(c.rgb, params.color.rgb, (1.0 - uv.y) * a * 0.22);
     for (var k: i32 = 0; k < 20; k++) {
         let n = f32(k);
         let r = hash(vec2<f32>(n, 1.0), 1074.0);

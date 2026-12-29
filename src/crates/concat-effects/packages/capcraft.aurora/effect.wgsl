@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -14,7 +14,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let d = uv.y - y;
         let band = exp(-d * d / select(0.0015, 0.012, d < 0.0));
         let streak = 0.7 + 0.3 * sin(uv.x * 38.0 + t * 1.3 + n);
-        light += mix(vec3<f32>(0.1, 1.0, 0.55), vec3<f32>(0.5, 0.25, 1.0), n * 0.5) * band * streak * 0.5;
+        light += mix(params.color.rgb, vec3<f32>(0.5, 0.25, 1.0), n * 0.5) * band * streak * 0.5;
     }
     return vec4<f32>(c.rgb + light * a, c.a);
 }

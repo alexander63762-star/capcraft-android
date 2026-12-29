@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -16,7 +16,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let centre = vec2<f32>(fract(r + floor(t * 0.7) * 0.37) * aspect, hash(vec2<f32>(n, 2.0), 593.0));
         let d = p - centre;
         let burst = exp(-abs(length(d) - 0.05 - 0.02 * cos(atan2(d.y, d.x) * 9.0)) / 0.012);
-        out += vec3<f32>(1.0, 0.85, 0.25) * burst * a * 0.8;
+        out += params.color.rgb * burst * a * 0.8;
     }
     return vec4<f32>(out + vec3<f32>(lum) * 0.0, c.a);
 }
