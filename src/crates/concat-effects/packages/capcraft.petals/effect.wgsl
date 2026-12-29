@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -20,7 +20,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let q = vec2<f32>(d.x * ca + d.y * sa, d.y * ca - d.x * sa);
         let e = length(q / vec2<f32>(0.016, 0.009));
         let petal = 1.0 - smoothstep(0.7, 1.0, e);
-        out = mix(out, vec3<f32>(1.0, 0.68, 0.8), petal * a);
+        out = mix(out, params.color.rgb, petal * a);
     }
     return vec4<f32>(out, c.a);
 }

@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -14,5 +14,5 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let trace = max(exp(-abs(f.y - 0.5) / 0.05) * step(0.5, seed), exp(-abs(f.x - 0.5) / 0.05) * step(seed, 0.5));
     let node = exp(-length(f - 0.5) / 0.09) * step(0.72, seed);
     let pulse = 0.6 + 0.4 * sin(t * 3.0 + seed * 16.0);
-    return vec4<f32>(c.rgb + vec3<f32>(0.2, 0.95, 0.85) * (trace * 0.55 + node) * pulse * a, c.a);
+    return vec4<f32>(c.rgb + params.color.rgb * (trace * 0.55 + node) * pulse * a, c.a);
 }

@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -10,5 +10,5 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
 let w = sin(p.x * 5.0 + t * 0.5 + sin(p.y * 8.0 + t * 0.3)) + sin(p.x * 9.0 - t * 0.35);
     let cloud = 0.55 + w * 0.22;
     let low = smoothstep(0.3, 1.0, uv.y);
-    return vec4<f32>(mix(c.rgb, vec3<f32>(1.0, 0.72, 0.85), clamp(cloud * low * a, 0.0, 1.0)), c.a);
+    return vec4<f32>(mix(c.rgb, params.color.rgb, clamp(cloud * low * a, 0.0, 1.0)), c.a);
 }

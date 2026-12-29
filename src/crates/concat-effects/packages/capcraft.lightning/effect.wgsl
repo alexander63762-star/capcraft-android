@@ -1,4 +1,4 @@
-struct Params { amount: f32, speed: f32 }
+struct Params { amount: f32, speed: f32, color: vec4<f32> }
 
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let c = sample(uv);
@@ -17,7 +17,7 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         let d = abs(p.x - x0 - jag);
         let power = (1.0 - q / 0.35) * (0.6 + 0.4 * sin(q * 90.0));
         let reach = 1.0 - smoothstep(0.55, 0.75, uv.y);
-        light = vec3<f32>(0.75, 0.82, 1.0) * ((exp(-d / 0.004) + exp(-d / 0.05) * 0.35) * reach + 0.12) * power;
+        light = params.color.rgb * ((exp(-d / 0.004) + exp(-d / 0.05) * 0.35) * reach + 0.12) * power;
     }
     return vec4<f32>(c.rgb + light * a, c.a);
 }
