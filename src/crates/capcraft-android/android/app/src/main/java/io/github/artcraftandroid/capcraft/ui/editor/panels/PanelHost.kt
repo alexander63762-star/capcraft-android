@@ -338,8 +338,8 @@ fun CapSlider(
                         label(value),
                         style = Type.Small.copy(color = Palette.Text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
                         modifier = Modifier
-                            .padding(start = (travel * fraction + thumb / 2 - 16.dp).coerceAtLeast(0.dp))
-                            .width(32.dp)
+                            .padding(start = (travel * fraction + thumb / 2 - 24.dp).coerceAtLeast(0.dp))
+                            .width(48.dp)
                             .graphicsLayer { alpha = shown },
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 1,
@@ -765,14 +765,22 @@ private fun VolumePanel(vm: EditorViewModel) {
     // a sound's volume has its title below and only the noise switch, as the reference's has
     val sound = clip.kind == "audio"
     PanelFrame("Volume", vm, height = if (sound) 200.dp else if (clip.audible) 280.dp else 170.dp, titleOnTop = !sound) {
-        Spacer(Modifier.height(18.dp))
+        // The volume as it stands, always said: the slider's own label
+        // only shows while it is held, and its ends are percents, the
+        // middle being the clip's own 100%.
+        Text(
+            "${sliderToVolume(at).roundToInt()}%",
+            style = Type.Body.copy(color = Palette.Text, fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.Bottom) {
-            Text("0", style = Type.Body.copy(color = Palette.TextSecondary), modifier = Modifier.padding(bottom = 6.dp))
+            Text("0%", style = Type.Body.copy(color = Palette.TextSecondary), modifier = Modifier.padding(bottom = 6.dp))
             Spacer(Modifier.width(12.dp))
             CapSlider(
                 value = at,
                 range = 0f..1000f,
-                label = { "${sliderToVolume(it).roundToInt()}" },
+                label = { "${sliderToVolume(it).roundToInt()}%" },
                 onChange = {
                     at = if (abs(it - 500f) < 15f) 500f else it
                     vm.patch(clip.id, JSONObject().put("volume", sliderToVolume(at) / 100.0), gesture = "volume")
@@ -781,7 +789,7 @@ private fun VolumePanel(vm: EditorViewModel) {
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(12.dp))
-            Text("1000", style = Type.Body.copy(color = Palette.TextSecondary), modifier = Modifier.padding(bottom = 6.dp))
+            Text("1000%", style = Type.Body.copy(color = Palette.TextSecondary), modifier = Modifier.padding(bottom = 6.dp))
         }
         if (clip.audible) {
             Spacer(Modifier.height(10.dp))
