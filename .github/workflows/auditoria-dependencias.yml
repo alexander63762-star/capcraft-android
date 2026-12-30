@@ -1,0 +1,40 @@
+# Auditoría mensual de dependencias Rust de CapCraft (lote 2 de seguridad).
+# Busca vulnerabilidades conocidas en las librerías del motor de video.
+# Si encuentra alguna, la corrida sale en rojo para revisarla a mano.
+name: Auditoría mensual de dependencias
+
+on:
+  schedule:
+    # Día 1 de cada mes, 15:00 UTC (9:00 a.m. hora de México)
+    - cron: "0 15 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-audit:
+    name: cargo audit (Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Rust estable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Instalar cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      - name: Auditar dependencias Rust
+        working-directory: src
+        run: |
+          echo "## Auditoría de dependencias Rust" >> "$GITHUB_STEP_SUMMARY"
+          if cargo audit; then
+            echo "Sin vulnerabilidades conocidas en las librerías Rust. ✅" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "⚠️ cargo audit encontró vulnerabilidades o avisos. Revisa el registro de esta corrida y actualiza la librería afectada antes de la próxima release." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
