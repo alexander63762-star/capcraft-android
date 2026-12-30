@@ -45,7 +45,8 @@ val appVersionCode: Int = run {
 }
 
 // The release key, when the build is given one (the release workflow passes it from the
-// repository's secrets). Without one a release build is signed with the debug key; with
+// repository's secrets). A release build without one fails instead of falling back to the
+// debug key, so a test-signed APK cannot circulate as a release; with
 // -Pcapcraft.unsigned=true (F-Droid's build) it is not signed at all.
 val releaseKeystore: String? = providers.environmentVariable("CAPCRAFT_KEYSTORE").orNull
 val unsignedRelease: Boolean = providers.gradleProperty("capcraft.unsigned").orNull == "true"
@@ -280,7 +281,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (unsignedRelease) null else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = if (unsignedRelease) null else signingConfigs.findByName("release")
             // reproducible builds: no record of the checkout in the APK
             vcsInfo { include = false }
         }
@@ -355,6 +356,23 @@ androidComponents {
         variant.sources.java?.addGeneratedSourceDirectory(materialIcons, MaterialIconsTask::outputDir)
         variant.sources.jniLibs?.addGeneratedSourceDirectory(cargoBuild, CargoNdkBuild::outputDir)
         variant.sources.java?.addGeneratedSourceDirectory(bindgen, UniffiBindgen::outputDir)
+    }
+}
+
+// Packaging a release without the project's own signing key fails with a clear
+// message, instead of quietly signing with the debug key. Debug builds and
+// -Pcapcraft.unsigned=true (F-Droid) are unaffected.
+gradle.taskGraph.whenReady {
+    val packagingRelease = allTasks.any { task ->
+        Regex("^(assemble|bundle|package|install|sign).*Release.*$").matches(task.name)
+    }
+    if (packagingRelease && !unsignedRelease && releaseKeystore.isNullOrBlank()) {
+        throw GradleException(
+            "Compilación release detenida: falta la llave de firma propia. " +
+                "Configura CAPCRAFT_KEYSTORE (y CAPCRAFT_KEYSTORE_PASSWORD, CAPCRAFT_KEY_ALIAS y CAPCRAFT_KEY_PASSWORD), " +
+                "o usa -Pcapcraft.unsigned=true solo para una compilación sin firmar tipo F-Droid. " +
+                "No se firma con la llave de prueba (debug) para que un APK de prueba no circule como release."
+        )
     }
 }
 

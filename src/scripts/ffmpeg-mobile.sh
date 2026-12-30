@@ -34,10 +34,43 @@ jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null ||
 work=${FFMPEG_WORK_DIR:-$workspace/vendor/ffmpeg/src}
 src=$work/ffmpeg-$version
 mkdir -p "$work"
+
+# Huella SHA-256 fijada del paquete oficial, para que una descarga alterada
+# detenga la compilación en vez de entrar al APK. FFmpeg 8.1
+# (ffmpeg-8.1.tar.xz de ffmpeg.org), verificada el 2026-12-30. Al subir de
+# versión hay que actualizar esta huella, o pasar FFMPEG_SHA256 con la del
+# paquete nuevo obtenido de la fuente oficial.
+ffmpeg_sha256=${FFMPEG_SHA256:-}
+if [ -z "$ffmpeg_sha256" ]; then
+  case "$version" in
+    8.1) ffmpeg_sha256=b072aed6871998cce9b36e7774033105ca29e33632be5b6347f3206898e0756a ;;
+    *)
+      echo "Sin huella SHA-256 fijada para FFmpeg $version: actualiza ffmpeg-mobile.sh o pasa FFMPEG_SHA256." >&2
+      exit 1
+      ;;
+  esac
+fi
+
+# verify_sha256 <archivo> <huella esperada> <nombre para el mensaje>
+verify_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$1" | awk '{print $1}')
+  else
+    actual=$(shasum -a 256 "$1" | awk '{print $1}')
+  fi
+  if [ "$actual" != "$2" ]; then
+    echo "La huella SHA-256 de $3 no coincide: se esperaba $2 y se obtuvo $actual. Descarga rechazada." >&2
+    exit 1
+  fi
+}
+
 if [ ! -f "$src/configure" ]; then
-  echo "Fetching FFmpeg $version"
-  curl -fsSL --retry 5 --retry-all-errors -o "$work/ffmpeg-$version.tar.xz" \
-    "https://ffmpeg.org/releases/ffmpeg-$version.tar.xz"
+  if [ ! -f "$work/ffmpeg-$version.tar.xz" ]; then
+    echo "Fetching FFmpeg $version"
+    curl -fsSL --retry 5 --retry-all-errors -o "$work/ffmpeg-$version.tar.xz" \
+      "https://ffmpeg.org/releases/ffmpeg-$version.tar.xz"
+  fi
+  verify_sha256 "$work/ffmpeg-$version.tar.xz" "$ffmpeg_sha256" "ffmpeg-$version.tar.xz"
   tar -xf "$work/ffmpeg-$version.tar.xz" -C "$work"
 fi
 

@@ -24,6 +24,36 @@ workspace=$(cd "$(dirname "$0")/.." && pwd)
 version=$(grep -A1 'name = "sherpa-onnx-sys"' "$workspace/Cargo.lock" | sed -n 's/^version = "\(.*\)"/\1/p')
 release=https://github.com/k2-fsa/sherpa-onnx/releases/download
 
+# Huellas SHA-256 fijadas de los paquetes oficiales de k2-fsa, para que una
+# descarga alterada detenga la compilación en vez de entrar al APK.
+# sherpa-onnx 1.13.7 (la versión que resolvió Cargo.lock para
+# sherpa-onnx-sys), verificadas el 2026-12-30. Al subir de versión hay que
+# actualizar estas huellas, o pasar SHERPA_ONNX_ANDROID_SHA256 /
+# SHERPA_ONNX_IOS_SHA256 con las del paquete nuevo de la fuente oficial.
+android_sha256=${SHERPA_ONNX_ANDROID_SHA256:-}
+ios_sha256=${SHERPA_ONNX_IOS_SHA256:-}
+if [ "$version" = 1.13.7 ]; then
+  android_sha256=${android_sha256:-7208b26f5109777d1c3c22a45f04665419d6f3ea81f6811a2dfd5ff2d7622e6e}
+  ios_sha256=${ios_sha256:-72db1b34ff75c6b4f3f40a73d46c4241e1c2b23599638975c66ad6dec10bb298}
+fi
+
+# verify_sha256 <archivo> <huella esperada> <nombre para el mensaje>
+verify_sha256() {
+  if [ -z "$2" ]; then
+    echo "Sin huella SHA-256 fijada para $3 (sherpa-onnx $version): actualiza sherpa-mobile.sh o pasa la huella por variable de entorno." >&2
+    exit 1
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$1" | awk '{print $1}')
+  else
+    actual=$(shasum -a 256 "$1" | awk '{print $1}')
+  fi
+  if [ "$actual" != "$2" ]; then
+    echo "La huella SHA-256 de $3 no coincide: se esperaba $2 y se obtuvo $actual. Descarga rechazada." >&2
+    exit 1
+  fi
+}
+
 case "$target" in
   aarch64-linux-android|x86_64-linux-android)
     out=${2:-$workspace/vendor/sherpa-onnx}
@@ -41,6 +71,7 @@ case "$target" in
     mkdir -p "$out"
     curl -fsSL --retry 5 --retry-all-errors -o "$out/sherpa-onnx-android.tar.bz2" \
       "$release/v$version/sherpa-onnx-v$version-android.tar.bz2"
+    verify_sha256 "$out/sherpa-onnx-android.tar.bz2" "$android_sha256" "sherpa-onnx-v$version-android.tar.bz2"
     tar -xjf "$out/sherpa-onnx-android.tar.bz2" -C "$out"
     rm "$out/sherpa-onnx-android.tar.bz2"
     # Only the ABI the app is built for ships; the rest is left behind.
@@ -59,6 +90,7 @@ case "$target" in
     mkdir -p "$out"
     curl -fsSL --retry 5 --retry-all-errors -o "$out/sherpa-onnx-ios.zip" \
       "$release/xcframework/sherpa-onnx-v$version-ios-shared-onnxruntime-static.xcframework.zip"
+    verify_sha256 "$out/sherpa-onnx-ios.zip" "$ios_sha256" "sherpa-onnx-v$version-ios-shared-onnxruntime-static.xcframework.zip"
     (cd "$out" && unzip -qo sherpa-onnx-ios.zip && rm sherpa-onnx-ios.zip)
     framework=$(find "$out" -maxdepth 2 -name '*.xcframework' | head -1)
     [ -n "$framework" ] || { echo "no xcframework in the archive" >&2; exit 1; }
